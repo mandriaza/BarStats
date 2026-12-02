@@ -39,6 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let gaugeNumberItem = NSMenuItem(title: "Mostrar número no medidor", action: nil, keyEquivalent: "")
     private let gaugeColorItem = NSMenuItem(title: "Medidor colorido", action: nil, keyEquivalent: "")
     private let animateItem = NSMenuItem(title: "Animar números", action: nil, keyEquivalent: "")
+    private let animatePointerItem = NSMenuItem(title: "Animar ponteiro", action: nil, keyEquivalent: "")
     private var styleItems: [NSMenuItem] = []
     private let alertItem = NSMenuItem(title: "Avisar quando a pressão ficar crítica", action: nil, keyEquivalent: "")
     private let testNotificationItem = NSMenuItem(title: "Testar notificação", action: nil, keyEquivalent: "")
@@ -162,7 +163,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         styleParent.submenu = styleMenu
         menu.addItem(styleParent)
-        for item in [gaugeNumberItem, gaugeColorItem, animateItem] {
+        for item in [gaugeNumberItem, gaugeColorItem, animatePointerItem, animateItem] {
             item.target = self
             item.action = #selector(toggleSetting(_:))
             menu.addItem(item)
@@ -229,6 +230,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         gaugeNumberItem.state = settings.gaugeShowsNumber ? .on : .off
         gaugeColorItem.state = settings.gaugeColored ? .on : .off
         animateItem.state = settings.animateNumbers ? .on : .off
+        animatePointerItem.state = settings.animatePointer ? .on : .off
+        animatePointerItem.isEnabled = settings.style == .gauge
         gaugeNumberItem.isEnabled = settings.style == .gauge
         gaugeColorItem.isEnabled = settings.style == .gauge
         for item in styleItems {
@@ -252,6 +255,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case gaugeNumberItem: settings.gaugeShowsNumber.toggle()
         case gaugeColorItem: settings.gaugeColored.toggle()
         case animateItem: settings.animateNumbers.toggle()
+        case animatePointerItem: settings.animatePointer.toggle()
         default: return
         }
         syncSettingsItems()
@@ -363,7 +367,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// o valor é aplicado direto (sem animar nem gastar timer).
     private func startNeedleAnimation(to s: SystemSnapshot) {
         let targets = needleTargets(s)
-        guard settings.style == .gauge || settings.animateNumbers, !shown.isEmpty else {
+        let animatesPointer = settings.style == .gauge && settings.animatePointer
+        guard animatesPointer || settings.animateNumbers, !shown.isEmpty else {
             animTimer?.invalidate()
             animTimer = nil
             shown = targets
@@ -441,7 +446,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let height = (barFont.capHeight + 6).rounded()
             let attachment = NSTextAttachment()
             // Ponteiro em passos de 1°: abaixo disso a mudança não aparece na tela.
-            let needle = percent == nil ? nil : ((((shown[label] ?? percent) ?? 0) * 2.4).rounded() / 2.4)
+            let pointerValue = settings.animatePointer ? (shown[label] ?? percent) : percent
+            let needle = percent == nil ? nil : (((pointerValue ?? 0) * 2.4).rounded() / 2.4)
             key += "\(needle.map { Int(($0 * 2.4).rounded()) } ?? -1)|"
             attachment.image = GaugeImage.make(percent: needle, colored: settings.gaugeColored,
                                                tint: levelColor, height: height)

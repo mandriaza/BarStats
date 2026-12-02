@@ -34,6 +34,7 @@ final class Settings {
         static let gaugeShowsNumber = "mostrarNumeroMedidor"
         static let gaugeColored = "medidorColorido"
         static let animateNumbers = "animarNumeros"
+        static let animatePointer = "animarPonteiro"
     }
 
     /// Intervalos de atualização oferecidos, em segundos.
@@ -56,6 +57,7 @@ final class Settings {
             Key.gaugeShowsNumber: true,
             Key.gaugeColored: true,
             Key.animateNumbers: true,
+            Key.animatePointer: true,
         ])
     }
 
@@ -103,6 +105,12 @@ final class Settings {
     var animateNumbers: Bool {
         get { defaults.bool(forKey: Key.animateNumbers) }
         set { defaults.set(newValue, forKey: Key.animateNumbers) }
+    }
+
+    /// O ponteiro do medidor desliza até o novo valor; desligado, ele salta a cada leitura (gasta menos CPU).
+    var animatePointer: Bool {
+        get { defaults.bool(forKey: Key.animatePointer) }
+        set { defaults.set(newValue, forKey: Key.animatePointer) }
     }
 
     /// Intervalo entre leituras, em segundos; valores fora da lista voltam ao padrão.

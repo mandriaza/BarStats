@@ -38,6 +38,8 @@ No menu do app, em **Configurações** (as escolhas ficam guardadas e valem na h
   Medidor.
 - **Animar números** (ligado por padrão): o número conta de um valor ao outro (14, 15, 16...) junto
   com o ponteiro, em vez de trocar de uma vez. Vale nos dois estilos.
+- **Animar ponteiro** (ligado por padrão): o ponteiro desliza até o novo valor. Desligado, ele
+  salta a cada leitura e o app gasta bem menos CPU. Só vale no estilo Medidor.
 - **Intervalo de atualização**: 1, 2 (padrão), 5 ou 10 segundos.
 - **Espaçamento**: normal (padrão) ou compacto, entre os indicadores.
 - **Avisar quando a pressão ficar crítica**: manda uma notificação ao entrar em pressão crítica,
