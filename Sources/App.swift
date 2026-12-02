@@ -38,6 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let colorItem = NSMenuItem(title: "Colorir a pressão", action: nil, keyEquivalent: "")
     private let gaugeNumberItem = NSMenuItem(title: "Mostrar número no medidor", action: nil, keyEquivalent: "")
     private let gaugeColorItem = NSMenuItem(title: "Medidor colorido", action: nil, keyEquivalent: "")
+    private let animateItem = NSMenuItem(title: "Animar números", action: nil, keyEquivalent: "")
     private var styleItems: [NSMenuItem] = []
     private let alertItem = NSMenuItem(title: "Avisar quando a pressão ficar crítica", action: nil, keyEquivalent: "")
     private let testNotificationItem = NSMenuItem(title: "Testar notificação", action: nil, keyEquivalent: "")
@@ -160,7 +161,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         styleParent.submenu = styleMenu
         menu.addItem(styleParent)
-        for item in [gaugeNumberItem, gaugeColorItem] {
+        for item in [gaugeNumberItem, gaugeColorItem, animateItem] {
             item.target = self
             item.action = #selector(toggleSetting(_:))
             menu.addItem(item)
@@ -226,6 +227,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         gaugeNumberItem.state = settings.gaugeShowsNumber ? .on : .off
         gaugeColorItem.state = settings.gaugeColored ? .on : .off
+        animateItem.state = settings.animateNumbers ? .on : .off
         gaugeNumberItem.isEnabled = settings.style == .gauge
         gaugeColorItem.isEnabled = settings.style == .gauge
         for item in styleItems {
@@ -248,6 +250,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case colorItem: settings.colorPressure.toggle()
         case gaugeNumberItem: settings.gaugeShowsNumber.toggle()
         case gaugeColorItem: settings.gaugeColored.toggle()
+        case animateItem: settings.animateNumbers.toggle()
         default: return
         }
         syncSettingsItems()
@@ -355,7 +358,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// o valor é aplicado direto (sem animar nem gastar timer).
     private func startNeedleAnimation(to s: SystemSnapshot) {
         let targets = needleTargets(s)
-        guard settings.style == .gauge, !shown.isEmpty else {
+        guard settings.style == .gauge || settings.animateNumbers, !shown.isEmpty else {
             animTimer?.invalidate()
             animTimer = nil
             shown = targets
@@ -418,7 +421,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 levelColor = color(for: level)
                 attrs[.foregroundColor] = levelColor
             }
-            let number = percent.map { "\(pct($0))%" } ?? "–"
+            // O número conta junto com o ponteiro (se "Animar números" estiver ligado).
+            let counted = settings.animateNumbers ? (shown[label] ?? percent) : percent
+            let number = percent == nil ? "–" : "\(pct(counted ?? 0))%"
 
             guard settings.style == .gauge else {
                 return NSAttributedString(string: "\(label) \(number)", attributes: attrs)

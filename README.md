@@ -36,6 +36,8 @@ No menu do app, em **Configurações** (as escolhas ficam guardadas e valem na h
 - **Medidor colorido**: arco verde, amarelo e vermelho; desligado, o arco usa a cor do texto da
   barra (e, na pressão, a cor do nível se **Colorir a pressão** estiver ligado). Só vale no estilo
   Medidor.
+- **Animar números** (ligado por padrão): o número conta de um valor ao outro (14, 15, 16...) junto
+  com o ponteiro, em vez de trocar de uma vez. Vale nos dois estilos.
 - **Intervalo de atualização**: 1, 2 (padrão), 5 ou 10 segundos.
 - **Espaçamento**: normal (padrão) ou compacto, entre os indicadores.
 - **Avisar quando a pressão ficar crítica**: manda uma notificação ao entrar em pressão crítica,

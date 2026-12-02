@@ -33,6 +33,7 @@ final class Settings {
         static let style = "estilo"
         static let gaugeShowsNumber = "mostrarNumeroMedidor"
         static let gaugeColored = "medidorColorido"
+        static let animateNumbers = "animarNumeros"
     }
 
     /// Intervalos de atualização oferecidos, em segundos.
@@ -54,6 +55,7 @@ final class Settings {
             Key.style: BarStyle.text.rawValue,
             Key.gaugeShowsNumber: true,
             Key.gaugeColored: true,
+            Key.animateNumbers: true,
         ])
     }
 
@@ -95,6 +97,12 @@ final class Settings {
     var gaugeColored: Bool {
         get { defaults.bool(forKey: Key.gaugeColored) }
         set { defaults.set(newValue, forKey: Key.gaugeColored) }
+    }
+
+    /// Os números contam de um valor ao outro (14, 15, 16...) em vez de trocar de uma vez.
+    var animateNumbers: Bool {
+        get { defaults.bool(forKey: Key.animateNumbers) }
+        set { defaults.set(newValue, forKey: Key.animateNumbers) }
     }
 
     /// Intervalo entre leituras, em segundos; valores fora da lista voltam ao padrão.
