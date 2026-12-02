@@ -401,7 +401,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         lastSnapshot = s
         startNeedleAnimation(to: s)
-        updateBar()
+        updateBar(force: false)
         checkCriticalAlert(s.pressure)
 
         cpuItem.title = "CPU: \(pct(s.cpu))%"
