@@ -53,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var animTo: [String: Double] = [:]
     private var animStart = Date()
     private var animTimer: Timer?
+    private var renderKey = "" // resumo do que está desenhado na barra, para pular quadros iguais
 
     private let barFont = NSFont.monospacedDigitSystemFont(
         ofSize: NSFont.menuBarFont(ofSize: 0).pointSize, weight: .regular)
@@ -335,10 +336,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         timer = t
     }
 
-    private func updateBar() {
-        if let s = lastSnapshot {
-            statusItem?.button?.attributedTitle = barTitle(for: s)
-        }
+    /// Atualiza o título da barra. Com `force: false`, pula o redesenho se nada visível mudou
+    /// (mesmo número, mesmo ângulo do ponteiro): cada redesenho custa caro ao macOS.
+    private func updateBar(force: Bool = true) {
+        guard let s = lastSnapshot else { return }
+        let (title, key) = barTitle(for: s)
+        if !force && key == renderKey { return }
+        renderKey = key
+        statusItem?.button?.attributedTitle = title
     }
 
     @objc private func tick(_ timer: Timer) {
@@ -384,7 +389,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             next[key] = from + (to - from) * eased
         }
         shown = next
-        updateBar()
+        updateBar(force: false)
         if t >= 1 {
             animTimer?.invalidate()
             animTimer = nil
@@ -407,8 +412,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// Monta o texto da barra só com os indicadores ligados nas configurações.
-    private func barTitle(for s: SystemSnapshot) -> NSAttributedString {
+    /// Devolve também uma chave com tudo que é visível (números, ângulos, cores), para comparar quadros.
+    private func barTitle(for s: SystemSnapshot) -> (NSAttributedString, String) {
         var parts: [NSAttributedString] = []
+        var key = ""
         func plain(_ text: String) -> NSAttributedString {
             NSAttributedString(string: text, attributes: [.font: barFont])
         }
@@ -424,6 +431,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // O número conta junto com o ponteiro (se "Animar números" estiver ligado).
             let counted = settings.animateNumbers ? (shown[label] ?? percent) : percent
             let number = percent == nil ? "–" : paddedPercent(counted ?? 0)
+            key += "\(label)|\(number)|\(level.map { "\($0)" } ?? "")|"
 
             guard settings.style == .gauge else {
                 return NSAttributedString(string: "\(label) \(number)", attributes: attrs)
@@ -432,7 +440,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let result = NSMutableAttributedString(string: "\(label) ", attributes: [.font: barFont])
             let height = (barFont.capHeight + 6).rounded()
             let attachment = NSTextAttachment()
-            let needle = percent == nil ? nil : (shown[label] ?? percent)
+            // Ponteiro em passos de 1°: abaixo disso a mudança não aparece na tela.
+            let needle = percent == nil ? nil : ((((shown[label] ?? percent) ?? 0) * 2.4).rounded() / 2.4)
+            key += "\(needle.map { Int(($0 * 2.4).rounded()) } ?? -1)|"
             attachment.image = GaugeImage.make(percent: needle, colored: settings.gaugeColored,
                                                tint: levelColor, height: height)
             attachment.bounds = CGRect(x: 0, y: ((barFont.capHeight - height) / 2).rounded(),
@@ -458,7 +468,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if i > 0 { title.append(plain(settings.spacing.separator)) }
             title.append(part)
         }
-        return title
+        return (title, key)
     }
 
     private func color(for level: MemoryPressure.Level) -> NSColor {
