@@ -36,6 +36,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let showGPUItem = NSMenuItem(title: "Mostrar GPU", action: nil, keyEquivalent: "")
     private let showPressureItem = NSMenuItem(title: "Mostrar pressão da memória", action: nil, keyEquivalent: "")
     private let colorItem = NSMenuItem(title: "Colorir a pressão", action: nil, keyEquivalent: "")
+    private let gaugeNumberItem = NSMenuItem(title: "Mostrar número no medidor", action: nil, keyEquivalent: "")
+    private let gaugeColorItem = NSMenuItem(title: "Medidor colorido", action: nil, keyEquivalent: "")
+    private var styleItems: [NSMenuItem] = []
     private let alertItem = NSMenuItem(title: "Avisar quando a pressão ficar crítica", action: nil, keyEquivalent: "")
     private let testNotificationItem = NSMenuItem(title: "Testar notificação", action: nil, keyEquivalent: "")
     private var alertPolicy = AlertPolicy()
@@ -136,6 +139,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(.separator())
 
+        let styleParent = NSMenuItem(title: "Estilo", action: nil, keyEquivalent: "")
+        let styleMenu = NSMenu()
+        styleMenu.autoenablesItems = false
+        for option in BarStyle.allCases {
+            let item = NSMenuItem(title: option == .gauge ? "Medidor" : "Texto",
+                                  action: #selector(chooseStyle(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = option.rawValue
+            styleMenu.addItem(item)
+            styleItems.append(item)
+        }
+        styleParent.submenu = styleMenu
+        menu.addItem(styleParent)
+        for item in [gaugeNumberItem, gaugeColorItem] {
+            item.target = self
+            item.action = #selector(toggleSetting(_:))
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
+
         let intervalParent = NSMenuItem(title: "Intervalo de atualização", action: nil, keyEquivalent: "")
         let intervalMenu = NSMenu()
         intervalMenu.autoenablesItems = false
@@ -193,6 +216,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         colorItem.isEnabled = settings.showPressure
         alertItem.state = settings.alertCritical ? .on : .off
 
+        gaugeNumberItem.state = settings.gaugeShowsNumber ? .on : .off
+        gaugeColorItem.state = settings.gaugeColored ? .on : .off
+        gaugeNumberItem.isEnabled = settings.style == .gauge
+        gaugeColorItem.isEnabled = settings.style == .gauge
+        for item in styleItems {
+            item.state = (item.representedObject as? String) == settings.style.rawValue ? .on : .off
+        }
+
         for item in intervalItems {
             item.state = (item.representedObject as? Double) == settings.interval ? .on : .off
         }
@@ -207,8 +238,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case showGPUItem: settings.showGPU.toggle()
         case showPressureItem: settings.showPressure.toggle()
         case colorItem: settings.colorPressure.toggle()
+        case gaugeNumberItem: settings.gaugeShowsNumber.toggle()
+        case gaugeColorItem: settings.gaugeColored.toggle()
         default: return
         }
+        syncSettingsItems()
+        updateBar()
+    }
+
+    @objc private func chooseStyle(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let option = BarStyle(rawValue: raw) else { return }
+        settings.style = option
         syncSettingsItems()
         updateBar()
     }
@@ -314,19 +354,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         func plain(_ text: String) -> NSAttributedString {
             NSAttributedString(string: text, attributes: [.font: barFont])
         }
+        /// Um indicador: texto (`CPU 12%`) ou rótulo + mini medidor (+ número, se ligado).
+        /// `level` só vale para a pressão: pinta o número e, no medidor monocromático, o arco.
+        func part(_ label: String, _ percent: Double?, level: MemoryPressure.Level? = nil) -> NSAttributedString {
+            var attrs: [NSAttributedString.Key: Any] = [.font: barFont]
+            var levelColor: NSColor?
+            if settings.colorPressure, let level {
+                levelColor = color(for: level)
+                attrs[.foregroundColor] = levelColor
+            }
+            let number = percent.map { "\(pct($0))%" } ?? "–"
+
+            guard settings.style == .gauge else {
+                return NSAttributedString(string: "\(label) \(number)", attributes: attrs)
+            }
+
+            let result = NSMutableAttributedString(string: "\(label) ", attributes: [.font: barFont])
+            let height = (barFont.capHeight + 6).rounded()
+            let attachment = NSTextAttachment()
+            attachment.image = GaugeImage.make(percent: percent, colored: settings.gaugeColored,
+                                               tint: levelColor, height: height)
+            attachment.bounds = CGRect(x: 0, y: ((barFont.capHeight - height) / 2).rounded(),
+                                       width: (height * GaugeImage.aspect).rounded(), height: height)
+            result.append(NSAttributedString(attachment: attachment))
+            if settings.gaugeShowsNumber {
+                result.append(NSAttributedString(string: " \(number)", attributes: attrs))
+            }
+            return result
+        }
         if settings.showCPU {
-            parts.append(plain("CPU \(pct(s.cpu))%"))
+            parts.append(part("CPU", s.cpu))
         }
         if settings.showGPU {
-            parts.append(plain("GPU \(s.gpu.map { "\(pct($0))%" } ?? "–")"))
+            parts.append(part("GPU", s.gpu))
         }
         if settings.showPressure {
-            var attrs: [NSAttributedString.Key: Any] = [.font: barFont]
-            if settings.colorPressure, let p = s.pressure {
-                attrs[.foregroundColor] = color(for: p.level)
-            }
-            let text = s.pressure.map { "PRES \(pct($0.percent))%" } ?? "PRES –"
-            parts.append(NSAttributedString(string: text, attributes: attrs))
+            parts.append(part("PRES", s.pressure?.percent, level: s.pressure?.level))
         }
 
         let title = NSMutableAttributedString()

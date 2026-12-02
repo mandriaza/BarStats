@@ -4,6 +4,8 @@
 
 Miniapp de barra de menus para macOS que mostra o uso de **CPU** e **GPU** e a **pressão da
 memória** (ex.: `CPU 12%  GPU 35%  PRES 15%`), atualizado a cada 2 segundos. Não aparece no Dock.
+Se preferir, cada indicador pode aparecer como um **mini medidor com ponteiro** (veja *Estilo*
+em Configurações).
 Clicando no texto abre um menu com os detalhes (incluindo a memória usada em GB),
 **Configurações**, a opção **Abrir ao iniciar o Mac** e **Sair** (⌘Q).
 
@@ -27,6 +29,13 @@ No menu do app, em **Configurações** (as escolhas ficam guardadas e valem na h
 - **Mostrar CPU / GPU / pressão da memória**: escolhe o que aparece na barra. Pelo menos um
   indicador fica sempre ligado.
 - **Colorir a pressão**: liga ou desliga a cor verde, amarela e vermelha.
+- **Estilo**: **Texto** (padrão, `CPU 12%`) ou **Medidor**, um mini medidor com ponteiro no
+  mesmo desenho do ícone do app.
+- **Mostrar número no medidor**: mantém o `12%` ao lado do medidor (ligado por padrão). Só vale
+  no estilo Medidor.
+- **Medidor colorido**: arco verde, amarelo e vermelho; desligado, o arco usa a cor do texto da
+  barra (e, na pressão, a cor do nível se **Colorir a pressão** estiver ligado). Só vale no estilo
+  Medidor.
 - **Intervalo de atualização**: 1, 2 (padrão), 5 ou 10 segundos.
 - **Espaçamento**: normal (padrão) ou compacto, entre os indicadores.
 - **Avisar quando a pressão ficar crítica**: manda uma notificação ao entrar em pressão crítica,

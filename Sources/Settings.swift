@@ -13,6 +13,12 @@ enum Spacing: String, CaseIterable {
     }
 }
 
+/// Como cada indicador aparece na barra: texto (`CPU 12%`) ou mini medidor com ponteiro.
+enum BarStyle: String, CaseIterable {
+    case text
+    case gauge
+}
+
 /// Opções do app, guardadas no UserDefaults. Os valores padrão reproduzem a barra da versão 1.1.
 @MainActor
 final class Settings {
@@ -24,6 +30,9 @@ final class Settings {
         static let spacing = "espacamento"
         static let interval = "intervalo"
         static let alertCritical = "avisarPressaoCritica"
+        static let style = "estilo"
+        static let gaugeShowsNumber = "mostrarNumeroMedidor"
+        static let gaugeColored = "medidorColorido"
     }
 
     /// Intervalos de atualização oferecidos, em segundos.
@@ -42,6 +51,9 @@ final class Settings {
             Key.spacing: Spacing.normal.rawValue,
             Key.interval: Settings.defaultInterval,
             Key.alertCritical: false,
+            Key.style: BarStyle.text.rawValue,
+            Key.gaugeShowsNumber: true,
+            Key.gaugeColored: true,
         ])
     }
 
@@ -68,6 +80,21 @@ final class Settings {
     var spacing: Spacing {
         get { Spacing(rawValue: defaults.string(forKey: Key.spacing) ?? "") ?? .normal }
         set { defaults.set(newValue.rawValue, forKey: Key.spacing) }
+    }
+
+    var style: BarStyle {
+        get { BarStyle(rawValue: defaults.string(forKey: Key.style) ?? "") ?? .text }
+        set { defaults.set(newValue.rawValue, forKey: Key.style) }
+    }
+
+    var gaugeShowsNumber: Bool {
+        get { defaults.bool(forKey: Key.gaugeShowsNumber) }
+        set { defaults.set(newValue, forKey: Key.gaugeShowsNumber) }
+    }
+
+    var gaugeColored: Bool {
+        get { defaults.bool(forKey: Key.gaugeColored) }
+        set { defaults.set(newValue, forKey: Key.gaugeColored) }
     }
 
     /// Intervalo entre leituras, em segundos; valores fora da lista voltam ao padrão.
