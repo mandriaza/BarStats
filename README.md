@@ -2,8 +2,8 @@
 
 Miniapp de barra de menus para macOS que mostra o uso de **CPU** e **GPU** e a **pressão da
 memória** (ex.: `CPU 12%  GPU 35%  PRES 15%`), atualizado a cada 2 segundos. Não aparece no Dock.
-Clicando no texto abre um menu com os detalhes (incluindo a memória usada em GB), a opção
-**Abrir ao iniciar o Mac** e **Sair** (⌘Q).
+Clicando no texto abre um menu com os detalhes (incluindo a memória usada em GB),
+**Configurações**, a opção **Abrir ao iniciar o Mac** e **Sair** (⌘Q).
 
 Swift puro + AppKit, compilado com `swiftc` (Command Line Tools); não precisa de Xcode.
 
@@ -17,6 +17,20 @@ Compila (`build.sh`), copia para `~/Applications/BarStats.app` e abre o app.
 Para iniciar junto com o Mac, marque **Abrir ao iniciar o Mac** no menu do app.
 
 Só compilar, sem instalar: `./build.sh` (gera `build/BarStats.app`).
+
+## Configurações
+
+No menu do app, em **Configurações** (as escolhas ficam guardadas e valem na hora):
+
+- **Mostrar CPU / GPU / pressão da memória**: escolhe o que aparece na barra. Pelo menos um
+  indicador fica sempre ligado.
+- **Colorir a pressão**: liga ou desliga a cor verde, amarela e vermelha.
+- **Intervalo de atualização**: 1, 2 (padrão), 5 ou 10 segundos.
+- **Espaçamento**: normal (padrão) ou compacto, entre os indicadores.
+- **Avisar quando a pressão ficar crítica**: manda uma notificação ao entrar em pressão crítica,
+  repetindo no máximo a cada 10 minutos enquanto continuar crítica. Vem desligado; ao ligar, o
+  macOS pede permissão de notificações.
+- **Testar notificação**: manda um aviso na hora, para conferir se as notificações funcionam.
 
 ## Pressão da memória
 

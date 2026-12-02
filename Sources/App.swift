@@ -22,6 +22,7 @@ struct BarStatsApp {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let sampler = MetricsSampler()
+    private let settings = Settings()
     private var statusItem: NSStatusItem?
     private var timer: Timer?
 
@@ -30,6 +31,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let ramItem = NSMenuItem(title: "Memória: –", action: nil, keyEquivalent: "")
     private let pressureItem = NSMenuItem(title: "Pressão da memória: –", action: nil, keyEquivalent: "")
     private let loginItem = NSMenuItem(title: "Abrir ao iniciar o Mac", action: nil, keyEquivalent: "")
+
+    private let showCPUItem = NSMenuItem(title: "Mostrar CPU", action: nil, keyEquivalent: "")
+    private let showGPUItem = NSMenuItem(title: "Mostrar GPU", action: nil, keyEquivalent: "")
+    private let showPressureItem = NSMenuItem(title: "Mostrar pressão da memória", action: nil, keyEquivalent: "")
+    private let colorItem = NSMenuItem(title: "Colorir a pressão", action: nil, keyEquivalent: "")
+    private let alertItem = NSMenuItem(title: "Avisar quando a pressão ficar crítica", action: nil, keyEquivalent: "")
+    private let testNotificationItem = NSMenuItem(title: "Testar notificação", action: nil, keyEquivalent: "")
+    private var alertPolicy = AlertPolicy()
+    private var intervalItems: [NSMenuItem] = []
+    private var spacingItems: [NSMenuItem] = []
+    private var lastSnapshot: SystemSnapshot?
 
     private let barFont = NSFont.monospacedDigitSystemFont(
         ofSize: NSFont.menuBarFont(ofSize: 0).pointSize, weight: .regular)
@@ -50,11 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         refresh()
 
-        let t = Timer(timeInterval: 2.0, target: self, selector: #selector(tick(_:)),
-                      userInfo: nil, repeats: true)
-        t.tolerance = 0.2
-        RunLoop.main.add(t, forMode: .common) // continua atualizando com o menu aberto
-        timer = t
+        scheduleTimer()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -74,6 +82,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(.separator())
 
+        let settingsItem = NSMenuItem(title: "Configurações", action: nil, keyEquivalent: "")
+        settingsItem.submenu = buildSettingsMenu()
+        menu.addItem(settingsItem)
+
         loginItem.target = self
         loginItem.action = #selector(toggleLoginItem(_:))
         menu.addItem(loginItem)
@@ -90,6 +102,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuWillOpen(_ menu: NSMenu) {
         updateLoginItemState()
+        syncSettingsItems()
     }
 
     private func updateLoginItemState() {
@@ -110,7 +123,172 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateLoginItemState()
     }
 
+    // MARK: Configurações
+
+    private func buildSettingsMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+
+        for item in [showCPUItem, showGPUItem, showPressureItem, colorItem] {
+            item.target = self
+            item.action = #selector(toggleSetting(_:))
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
+
+        let intervalParent = NSMenuItem(title: "Intervalo de atualização", action: nil, keyEquivalent: "")
+        let intervalMenu = NSMenu()
+        intervalMenu.autoenablesItems = false
+        for seconds in Settings.intervals {
+            let item = NSMenuItem(title: seconds == 1 ? "1 segundo" : "\(Int(seconds)) segundos",
+                                  action: #selector(chooseInterval(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = seconds
+            intervalMenu.addItem(item)
+            intervalItems.append(item)
+        }
+        intervalParent.submenu = intervalMenu
+        menu.addItem(intervalParent)
+
+        let spacingParent = NSMenuItem(title: "Espaçamento", action: nil, keyEquivalent: "")
+        let spacingMenu = NSMenu()
+        spacingMenu.autoenablesItems = false
+        for option in Spacing.allCases {
+            let item = NSMenuItem(title: option == .compact ? "Compacto" : "Normal",
+                                  action: #selector(chooseSpacing(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = option.rawValue
+            spacingMenu.addItem(item)
+            spacingItems.append(item)
+        }
+        spacingParent.submenu = spacingMenu
+        menu.addItem(spacingParent)
+        menu.addItem(.separator())
+
+        alertItem.target = self
+        alertItem.action = #selector(toggleAlert(_:))
+        menu.addItem(alertItem)
+        testNotificationItem.target = self
+        testNotificationItem.action = #selector(testNotification(_:))
+        menu.addItem(testNotificationItem)
+
+        syncSettingsItems()
+        return menu
+    }
+
+    /// Marca os itens conforme as opções. O último indicador ligado fica desabilitado,
+    /// para a barra nunca ficar vazia.
+    private func syncSettingsItems() {
+        showCPUItem.state = settings.showCPU ? .on : .off
+        showGPUItem.state = settings.showGPU ? .on : .off
+        showPressureItem.state = settings.showPressure ? .on : .off
+        colorItem.state = settings.colorPressure ? .on : .off
+
+        let indicators = [(showCPUItem, settings.showCPU), (showGPUItem, settings.showGPU),
+                          (showPressureItem, settings.showPressure)]
+        let onlyOne = indicators.filter { $0.1 }.count == 1
+        for (item, isOn) in indicators {
+            item.isEnabled = !(onlyOne && isOn)
+        }
+        colorItem.isEnabled = settings.showPressure
+        alertItem.state = settings.alertCritical ? .on : .off
+
+        for item in intervalItems {
+            item.state = (item.representedObject as? Double) == settings.interval ? .on : .off
+        }
+        for item in spacingItems {
+            item.state = (item.representedObject as? String) == settings.spacing.rawValue ? .on : .off
+        }
+    }
+
+    @objc private func toggleSetting(_ sender: NSMenuItem) {
+        switch sender {
+        case showCPUItem: settings.showCPU.toggle()
+        case showGPUItem: settings.showGPU.toggle()
+        case showPressureItem: settings.showPressure.toggle()
+        case colorItem: settings.colorPressure.toggle()
+        default: return
+        }
+        syncSettingsItems()
+        updateBar()
+    }
+
+    @objc private func toggleAlert(_ sender: NSMenuItem) {
+        if settings.alertCritical {
+            settings.alertCritical = false
+            syncSettingsItems()
+            return
+        }
+        Task { @MainActor in
+            if await Notifier.authorize() {
+                settings.alertCritical = true
+                alertPolicy.reset()
+            } else {
+                showNotificationsDisabledAlert()
+            }
+            syncSettingsItems()
+        }
+    }
+
+    @objc private func testNotification(_ sender: NSMenuItem) {
+        Task { @MainActor in
+            let ok = await Notifier.send(
+                title: "BarStats: teste",
+                body: "Assim você será avisado quando a pressão da memória ficar crítica.")
+            if !ok { showNotificationsDisabledAlert() }
+        }
+    }
+
+    private func showNotificationsDisabledAlert() {
+        let alert = NSAlert()
+        alert.messageText = "As notificações do BarStats estão desativadas"
+        alert.informativeText = "Ative em Ajustes do Sistema › Notificações › BarStats."
+        NSApp.activate()
+        alert.runModal()
+    }
+
+    private func checkCriticalAlert(_ pressure: MemoryPressure?) {
+        guard settings.alertCritical, let pressure,
+              alertPolicy.shouldNotify(level: pressure.level, at: Date()) else { return }
+        let percent = pct(pressure.percent)
+        Task { @MainActor in
+            await Notifier.send(
+                title: "Pressão da memória crítica",
+                body: "A pressão está em \(percent)%. Feche apps pesados para evitar lentidão.")
+        }
+    }
+
+    @objc private func chooseInterval(_ sender: NSMenuItem) {
+        guard let seconds = sender.representedObject as? Double else { return }
+        settings.interval = seconds
+        scheduleTimer()
+        syncSettingsItems()
+    }
+
+    @objc private func chooseSpacing(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let option = Spacing(rawValue: raw) else { return }
+        settings.spacing = option
+        syncSettingsItems()
+        updateBar()
+    }
+
     // MARK: Atualização
+
+    /// (Re)cria o timer com o intervalo das configurações.
+    private func scheduleTimer() {
+        timer?.invalidate()
+        let t = Timer(timeInterval: settings.interval, target: self, selector: #selector(tick(_:)),
+                      userInfo: nil, repeats: true)
+        t.tolerance = settings.interval * 0.1
+        RunLoop.main.add(t, forMode: .common) // continua atualizando com o menu aberto
+        timer = t
+    }
+
+    private func updateBar() {
+        if let s = lastSnapshot {
+            statusItem?.button?.attributedTitle = barTitle(for: s)
+        }
+    }
 
     @objc private func tick(_ timer: Timer) {
         refresh()
@@ -119,22 +297,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func refresh() {
         let s = sampler.sample()
 
-        let gpuBar = s.gpu.map { "\(pct($0))%" } ?? "–"
-        let text = "CPU \(pct(s.cpu))%  GPU \(gpuBar)  "
-        let title = NSMutableAttributedString(string: text, attributes: [.font: barFont])
-        let pressureText = s.pressure.map { "PRES \(pct($0.percent))%" } ?? "PRES –"
-        var pressureAttrs: [NSAttributedString.Key: Any] = [.font: barFont]
-        if let p = s.pressure {
-            pressureAttrs[.foregroundColor] = color(for: p.level)
-        }
-        title.append(NSAttributedString(string: pressureText, attributes: pressureAttrs))
-        statusItem?.button?.attributedTitle = title
+        lastSnapshot = s
+        updateBar()
+        checkCriticalAlert(s.pressure)
 
         cpuItem.title = "CPU: \(pct(s.cpu))%"
         gpuItem.title = s.gpu.map { "GPU: \(pct($0))%" } ?? "GPU: indisponível"
         ramItem.title = "Memória: \(gb(s.ramUsed)) GB de \(gb(s.ramTotal)) GB usados"
         pressureItem.title = s.pressure.map { "Pressão da memória: \(pct($0.percent))% (\(name(for: $0.level)))" }
             ?? "Pressão da memória: indisponível"
+    }
+
+    /// Monta o texto da barra só com os indicadores ligados nas configurações.
+    private func barTitle(for s: SystemSnapshot) -> NSAttributedString {
+        var parts: [NSAttributedString] = []
+        func plain(_ text: String) -> NSAttributedString {
+            NSAttributedString(string: text, attributes: [.font: barFont])
+        }
+        if settings.showCPU {
+            parts.append(plain("CPU \(pct(s.cpu))%"))
+        }
+        if settings.showGPU {
+            parts.append(plain("GPU \(s.gpu.map { "\(pct($0))%" } ?? "–")"))
+        }
+        if settings.showPressure {
+            var attrs: [NSAttributedString.Key: Any] = [.font: barFont]
+            if settings.colorPressure, let p = s.pressure {
+                attrs[.foregroundColor] = color(for: p.level)
+            }
+            let text = s.pressure.map { "PRES \(pct($0.percent))%" } ?? "PRES –"
+            parts.append(NSAttributedString(string: text, attributes: attrs))
+        }
+
+        let title = NSMutableAttributedString()
+        for (i, part) in parts.enumerated() {
+            if i > 0 { title.append(plain(settings.spacing.separator)) }
+            title.append(part)
+        }
+        return title
     }
 
     private func color(for level: MemoryPressure.Level) -> NSColor {
