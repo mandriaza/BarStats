@@ -45,6 +45,9 @@ No menu do app, em **Configurações** (as escolhas ficam guardadas e valem na h
   macOS pede permissão de notificações.
 - **Testar notificação**: manda um aviso na hora, para conferir se as notificações funcionam.
 
+Os números reservam espaço para 2 dígitos (` 5%`, `10%`), então a barra não muda de largura nem
+empurra os outros ícones do macOS entre 0% e 99%.
+
 ## Pressão da memória
 
 O valor `PRES` é `100 − kern.memorystatus_level`, ou seja, quanto a memória disponível do

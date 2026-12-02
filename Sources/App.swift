@@ -423,7 +423,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             // O número conta junto com o ponteiro (se "Animar números" estiver ligado).
             let counted = settings.animateNumbers ? (shown[label] ?? percent) : percent
-            let number = percent == nil ? "–" : "\(pct(counted ?? 0))%"
+            let number = percent == nil ? "–" : paddedPercent(counted ?? 0)
 
             guard settings.style == .gauge else {
                 return NSAttributedString(string: "\(label) \(number)", attributes: attrs)
@@ -475,6 +475,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .warning: "aviso"
         case .critical: "crítica"
         }
+    }
+
+    /// Percentual com 2 dígitos reservados: `\u{2007}1%`, `10%`. O espaço de largura de dígito
+    /// mantém o item da barra com a mesma largura de 0% a 99%, para não empurrar os outros ícones.
+    private func paddedPercent(_ v: Double) -> String {
+        let n = pct(v)
+        return (n < 10 ? "\u{2007}" : "") + "\(n)%"
     }
 
     private func pct(_ v: Double) -> Int {
