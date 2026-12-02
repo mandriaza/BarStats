@@ -46,6 +46,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var spacingItems: [NSMenuItem] = []
     private var lastSnapshot: SystemSnapshot?
 
+    // Animação do ponteiro: ele desliza do valor anterior ao novo em vez de pular.
+    private var shown: [String: Double] = [:]      // valor que o ponteiro mostra agora, por indicador
+    private var animFrom: [String: Double] = [:]
+    private var animTo: [String: Double] = [:]
+    private var animStart = Date()
+    private var animTimer: Timer?
+
     private let barFont = NSFont.monospacedDigitSystemFont(
         ofSize: NSFont.menuBarFont(ofSize: 0).pointSize, weight: .regular)
     private let ptBR = Locale(identifier: "pt_BR")
@@ -70,6 +77,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         timer?.invalidate()
+        animTimer?.invalidate()
     }
 
     // MARK: Menu
@@ -334,10 +342,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         refresh()
     }
 
+    // MARK: Animação do ponteiro
+
+    private func needleTargets(_ s: SystemSnapshot) -> [String: Double] {
+        var targets = ["CPU": s.cpu]
+        if let gpu = s.gpu { targets["GPU"] = gpu }
+        if let pressure = s.pressure { targets["PRES"] = pressure.percent }
+        return targets
+    }
+
+    /// Começa a deslizar o ponteiro até a nova leitura. Sem medidor, ou na primeira leitura,
+    /// o valor é aplicado direto (sem animar nem gastar timer).
+    private func startNeedleAnimation(to s: SystemSnapshot) {
+        let targets = needleTargets(s)
+        guard settings.style == .gauge, !shown.isEmpty else {
+            animTimer?.invalidate()
+            animTimer = nil
+            shown = targets
+            return
+        }
+        animFrom = shown
+        animTo = targets
+        animStart = Date()
+        guard animTimer == nil else { return }
+        let t = Timer(timeInterval: 1.0 / 30, target: self, selector: #selector(animationTick(_:)),
+                      userInfo: nil, repeats: true)
+        RunLoop.main.add(t, forMode: .common)
+        animTimer = t
+    }
+
+    @objc private func animationTick(_ timer: Timer) {
+        let duration = min(1.2, settings.interval * 0.6)
+        let t = min(Date().timeIntervalSince(animStart) / duration, 1)
+        let eased = t * t * (3 - 2 * t) // começa e termina devagar
+        var next: [String: Double] = [:]
+        for (key, to) in animTo {
+            let from = animFrom[key] ?? to
+            next[key] = from + (to - from) * eased
+        }
+        shown = next
+        updateBar()
+        if t >= 1 {
+            animTimer?.invalidate()
+            animTimer = nil
+        }
+    }
+
     private func refresh() {
         let s = sampler.sample()
 
         lastSnapshot = s
+        startNeedleAnimation(to: s)
         updateBar()
         checkCriticalAlert(s.pressure)
 
@@ -372,7 +427,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let result = NSMutableAttributedString(string: "\(label) ", attributes: [.font: barFont])
             let height = (barFont.capHeight + 6).rounded()
             let attachment = NSTextAttachment()
-            attachment.image = GaugeImage.make(percent: percent, colored: settings.gaugeColored,
+            let needle = percent == nil ? nil : (shown[label] ?? percent)
+            attachment.image = GaugeImage.make(percent: needle, colored: settings.gaugeColored,
                                                tint: levelColor, height: height)
             attachment.bounds = CGRect(x: 0, y: ((barFont.capHeight - height) / 2).rounded(),
                                        width: (height * GaugeImage.aspect).rounded(), height: height)
