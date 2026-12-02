@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let cpuItem = NSMenuItem(title: "CPU: –", action: nil, keyEquivalent: "")
     private let gpuItem = NSMenuItem(title: "GPU: –", action: nil, keyEquivalent: "")
     private let ramItem = NSMenuItem(title: "Memória: –", action: nil, keyEquivalent: "")
+    private let pressureItem = NSMenuItem(title: "Pressão da memória: –", action: nil, keyEquivalent: "")
     private let loginItem = NSMenuItem(title: "Abrir ao iniciar o Mac", action: nil, keyEquivalent: "")
 
     private let barFont = NSFont.monospacedDigitSystemFont(
@@ -67,7 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.autoenablesItems = false
         menu.delegate = self
 
-        for item in [cpuItem, gpuItem, ramItem] {
+        for item in [cpuItem, gpuItem, ramItem, pressureItem] {
             item.isEnabled = false
             menu.addItem(item)
         }
@@ -117,27 +118,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func refresh() {
         let s = sampler.sample()
-        let ramPct = s.ramTotal > 0 ? Double(s.ramUsed) / Double(s.ramTotal) * 100 : 0
 
-        let gpuBar = s.gpu.map { "\(padded($0))%" } ?? "–"
-        let text = "CPU \(padded(s.cpu))% · GPU \(gpuBar) · RAM \(padded(ramPct))%"
-        statusItem?.button?.attributedTitle = NSAttributedString(
-            string: text, attributes: [.font: barFont])
+        let gpuBar = s.gpu.map { "\(pct($0))%" } ?? "–"
+        let text = "CPU \(pct(s.cpu))%  GPU \(gpuBar)  "
+        let title = NSMutableAttributedString(string: text, attributes: [.font: barFont])
+        let pressureText = s.pressure.map { "PRES \(pct($0.percent))%" } ?? "PRES –"
+        var pressureAttrs: [NSAttributedString.Key: Any] = [.font: barFont]
+        if let p = s.pressure {
+            pressureAttrs[.foregroundColor] = color(for: p.level)
+        }
+        title.append(NSAttributedString(string: pressureText, attributes: pressureAttrs))
+        statusItem?.button?.attributedTitle = title
 
         cpuItem.title = "CPU: \(pct(s.cpu))%"
         gpuItem.title = s.gpu.map { "GPU: \(pct($0))%" } ?? "GPU: indisponível"
         ramItem.title = "Memória: \(gb(s.ramUsed)) GB de \(gb(s.ramTotal)) GB usados"
+        pressureItem.title = s.pressure.map { "Pressão da memória: \(pct($0.percent))% (\(name(for: $0.level)))" }
+            ?? "Pressão da memória: indisponível"
+    }
+
+    private func color(for level: MemoryPressure.Level) -> NSColor {
+        switch level {
+        case .normal: .systemGreen
+        case .warning: .systemYellow
+        case .critical: .systemRed
+        }
+    }
+
+    private func name(for level: MemoryPressure.Level) -> String {
+        switch level {
+        case .normal: "normal"
+        case .warning: "aviso"
+        case .critical: "crítica"
+        }
     }
 
     private func pct(_ v: Double) -> Int {
         Int(min(max(v, 0), 100).rounded())
-    }
-
-    /// Completa com espaço de algarismo (U+2007, mesma largura de um dígito) até 3
-    /// posições, para o texto da barra não mudar de largura entre 5%, 50% e 100%.
-    private func padded(_ v: Double) -> String {
-        let n = String(pct(v))
-        return String(repeating: "\u{2007}", count: max(0, 3 - n.count)) + n
     }
 
     private func gb(_ bytes: UInt64) -> String {

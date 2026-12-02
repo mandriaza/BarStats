@@ -1,8 +1,9 @@
 # BarStats
 
-Miniapp de barra de menus para macOS que mostra o uso de **CPU**, **GPU** e **RAM**
-(ex.: `CPU 12% · GPU 35% · RAM 61%`), atualizado a cada 2 segundos. Não aparece no Dock.
-Clicando no texto abre um menu com os detalhes, a opção **Abrir ao iniciar o Mac** e **Sair** (⌘Q).
+Miniapp de barra de menus para macOS que mostra o uso de **CPU** e **GPU** e a **pressão da
+memória** (ex.: `CPU 12%  GPU 35%  PRES 15%`), atualizado a cada 2 segundos. Não aparece no Dock.
+Clicando no texto abre um menu com os detalhes (incluindo a memória usada em GB), a opção
+**Abrir ao iniciar o Mac** e **Sair** (⌘Q).
 
 Swift puro + AppKit, compilado com `swiftc` (Command Line Tools); não precisa de Xcode.
 
@@ -16,6 +17,13 @@ Compila (`build.sh`), copia para `~/Applications/BarStats.app` e abre o app.
 Para iniciar junto com o Mac, marque **Abrir ao iniciar o Mac** no menu do app.
 
 Só compilar, sem instalar: `./build.sh` (gera `build/BarStats.app`).
+
+## Pressão da memória
+
+O valor `PRES` é `100 − kern.memorystatus_level`, ou seja, quanto a memória disponível do
+sistema está apertada. A cor do trecho segue o nível oficial
+(`kern.memorystatus_vm_pressure_level`), o mesmo das cores do Monitor de Atividade:
+verde (normal), amarelo (aviso) e vermelho (crítico). Se não for possível ler, aparece `PRES –`.
 
 ## Posicionar o ícone
 

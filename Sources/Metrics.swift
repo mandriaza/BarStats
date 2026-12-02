@@ -7,6 +7,17 @@ struct SystemSnapshot {
     let gpu: Double?         // utilização da GPU 0...100; nil se não der para ler
     let ramUsed: UInt64      // bytes, "Memória Usada" do Monitor de Atividade (app + wired + comprimida)
     let ramTotal: UInt64     // bytes, memória física
+    let pressure: MemoryPressure? // nil se não der para ler
+}
+
+/// Pressão da memória: percentual (100 − kern.memorystatus_level) e nível oficial
+/// (kern.memorystatus_vm_pressure_level), o mesmo das cores do Monitor de Atividade.
+struct MemoryPressure {
+    enum Level {
+        case normal, warning, critical
+    }
+    let percent: Double      // 0...100
+    let level: Level
 }
 
 /// Lê CPU, GPU e RAM. Não é Sendable: use sempre na mesma thread (a main).
@@ -33,7 +44,8 @@ final class MetricsSampler {
         SystemSnapshot(cpu: cpuUsage(),
                        gpu: gpuUsage(),
                        ramUsed: ramUsed(),
-                       ramTotal: ProcessInfo.processInfo.physicalMemory)
+                       ramTotal: ProcessInfo.processInfo.physicalMemory,
+                       pressure: memoryPressure())
     }
 
     // MARK: - CPU
@@ -92,6 +104,28 @@ final class MetricsSampler {
         let app = UInt64(stats.internal_page_count) - min(UInt64(stats.internal_page_count), UInt64(stats.purgeable_count))
         let pages = app + UInt64(stats.wire_count) + UInt64(stats.compressor_page_count)
         return pages * pageSize
+    }
+
+    // MARK: - Pressão da memória
+
+    private func memoryPressure() -> MemoryPressure? {
+        guard let available = sysctlInt32("kern.memorystatus_level"),
+              let rawLevel = sysctlInt32("kern.memorystatus_vm_pressure_level")
+        else { return nil }
+        let level: MemoryPressure.Level
+        switch rawLevel {
+        case 4: level = .critical   // DISPATCH_MEMORYPRESSURE_CRITICAL
+        case 2: level = .warning    // DISPATCH_MEMORYPRESSURE_WARN
+        default: level = .normal    // 1 = DISPATCH_MEMORYPRESSURE_NORMAL
+        }
+        return MemoryPressure(percent: min(100, max(0, 100 - Double(available))), level: level)
+    }
+
+    private func sysctlInt32(_ name: String) -> Int32? {
+        var value: Int32 = 0
+        var size = MemoryLayout<Int32>.size
+        guard sysctlbyname(name, &value, &size, nil, 0) == 0 else { return nil }
+        return value
     }
 
     // MARK: - GPU
