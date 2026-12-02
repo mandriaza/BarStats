@@ -17,6 +17,8 @@ swiftc -O -parse-as-library -swift-version 6 \
     -o "$BIN"
 
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+mkdir -p "$APP/Contents/Resources"
+cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
 codesign --force -s - "$APP"
 

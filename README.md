@@ -43,6 +43,17 @@ verde (normal), amarelo (aviso) e vermelho (crítico). Se não for possível ler
 
 Segure **⌘ (Command)** e arraste o texto do BarStats na barra de menus até a posição desejada.
 
+## Ícone
+
+O ícone (um medidor com ponteiro, nas cores da pressão da memória) é desenhado em código.
+Para mudar cores ou desenho, edite `Tools/make-icon.swift` e gere de novo:
+
+```bash
+swiftc -O Tools/make-icon.swift -o /tmp/make-icon && /tmp/make-icon
+```
+
+Isso atualiza `Resources/AppIcon.icns`, que o `build.sh` copia para dentro do app.
+
 ## Desinstalar
 
 1. No menu do app, desmarque **Abrir ao iniciar o Mac** e clique em **Sair**.
