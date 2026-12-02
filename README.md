@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/icon.png" width="128" alt="Ícone do BarStats"></p>
+
 # BarStats
 
 Miniapp de barra de menus para macOS que mostra o uso de **CPU** e **GPU** e a **pressão da
