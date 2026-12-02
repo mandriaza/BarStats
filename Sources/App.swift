@@ -1,0 +1,217 @@
+import AppKit
+import ServiceManagement
+
+// MARK: - Ponto de entrada
+
+@main
+struct BarStatsApp {
+    @MainActor
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        app.delegate = delegate
+        app.setActivationPolicy(.accessory) // sem ícone no Dock (reforça o LSUIElement)
+        withExtendedLifetime(delegate) {
+            app.run()
+        }
+    }
+}
+
+// MARK: - Delegate / barra de menus
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    private let sampler = MetricsSampler()
+    private var statusItem: NSStatusItem?
+    private var timer: Timer?
+
+    private let cpuItem = NSMenuItem(title: "CPU: –", action: nil, keyEquivalent: "")
+    private let gpuItem = NSMenuItem(title: "GPU: –", action: nil, keyEquivalent: "")
+    private let ramItem = NSMenuItem(title: "Memória: –", action: nil, keyEquivalent: "")
+    private let loginItem = NSMenuItem(title: "Abrir ao iniciar o Mac", action: nil, keyEquivalent: "")
+
+    private let barFont = NSFont.monospacedDigitSystemFont(
+        ofSize: NSFont.menuBarFont(ofSize: 0).pointSize, weight: .regular)
+    private let ptBR = Locale(identifier: "pt_BR")
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // Na primeira execução, já ativa "Abrir ao iniciar o Mac" (dá para desligar no menu).
+        let chave = "inicioAutomaticoConfigurado"
+        if !UserDefaults.standard.bool(forKey: chave) {
+            try? InicioAutomatico.setEnabled(true)
+            UserDefaults.standard.set(true, forKey: chave)
+        }
+
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        item.button?.font = barFont
+        item.menu = buildMenu()
+        statusItem = item
+
+        refresh()
+
+        let t = Timer(timeInterval: 2.0, target: self, selector: #selector(tick(_:)),
+                      userInfo: nil, repeats: true)
+        t.tolerance = 0.2
+        RunLoop.main.add(t, forMode: .common) // continua atualizando com o menu aberto
+        timer = t
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        timer?.invalidate()
+    }
+
+    // MARK: Menu
+
+    private func buildMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        menu.delegate = self
+
+        for item in [cpuItem, gpuItem, ramItem] {
+            item.isEnabled = false
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
+
+        loginItem.target = self
+        loginItem.action = #selector(toggleLoginItem(_:))
+        menu.addItem(loginItem)
+
+        menu.addItem(.separator())
+        let quit = NSMenuItem(title: "Sair", action: #selector(NSApplication.terminate(_:)),
+                              keyEquivalent: "q")
+        quit.keyEquivalentModifierMask = [.command]
+        menu.addItem(quit)
+
+        updateLoginItemState()
+        return menu
+    }
+
+    func menuWillOpen(_ menu: NSMenu) {
+        updateLoginItemState()
+    }
+
+    private func updateLoginItemState() {
+        loginItem.state = InicioAutomatico.isEnabled ? .on : .off
+    }
+
+    @objc private func toggleLoginItem(_ sender: NSMenuItem) {
+        let enable = !InicioAutomatico.isEnabled
+        do {
+            try InicioAutomatico.setEnabled(enable)
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = "Não foi possível alterar \"Abrir ao iniciar o Mac\""
+            alert.informativeText = error.localizedDescription
+            NSApp.activate()
+            alert.runModal()
+        }
+        updateLoginItemState()
+    }
+
+    // MARK: Atualização
+
+    @objc private func tick(_ timer: Timer) {
+        refresh()
+    }
+
+    private func refresh() {
+        let s = sampler.sample()
+        let ramPct = s.ramTotal > 0 ? Double(s.ramUsed) / Double(s.ramTotal) * 100 : 0
+
+        let gpuBar = s.gpu.map { "\(padded($0))%" } ?? "–"
+        let text = "CPU \(padded(s.cpu))% · GPU \(gpuBar) · RAM \(padded(ramPct))%"
+        statusItem?.button?.attributedTitle = NSAttributedString(
+            string: text, attributes: [.font: barFont])
+
+        cpuItem.title = "CPU: \(pct(s.cpu))%"
+        gpuItem.title = s.gpu.map { "GPU: \(pct($0))%" } ?? "GPU: indisponível"
+        ramItem.title = "Memória: \(gb(s.ramUsed)) GB de \(gb(s.ramTotal)) GB usados"
+    }
+
+    private func pct(_ v: Double) -> Int {
+        Int(min(max(v, 0), 100).rounded())
+    }
+
+    /// Completa com espaço de algarismo (U+2007, mesma largura de um dígito) até 3
+    /// posições, para o texto da barra não mudar de largura entre 5%, 50% e 100%.
+    private func padded(_ v: Double) -> String {
+        let n = String(pct(v))
+        return String(repeating: "\u{2007}", count: max(0, 3 - n.count)) + n
+    }
+
+    private func gb(_ bytes: UInt64) -> String {
+        String(format: "%.1f", locale: ptBR, Double(bytes) / 1_073_741_824)
+    }
+}
+
+// MARK: - Abrir ao iniciar o Mac
+
+/// Usa `SMAppService.mainApp` (item de login moderno). Se o registro falhar,
+/// recorre a um LaunchAgent em ~/Library/LaunchAgents/br.local.barstats.plist.
+@MainActor
+enum InicioAutomatico {
+    static let label = "br.local.barstats"
+
+    static var agentURL: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/LaunchAgents/\(label).plist")
+    }
+
+    private static var agentExists: Bool {
+        FileManager.default.fileExists(atPath: agentURL.path)
+    }
+
+    static var isEnabled: Bool {
+        SMAppService.mainApp.status == .enabled || agentExists
+    }
+
+    static func setEnabled(_ enable: Bool) throws {
+        let service = SMAppService.mainApp
+        if enable {
+            do {
+                try service.register()
+                switch service.status {
+                case .enabled:
+                    removeAgent()
+                    return
+                case .requiresApproval:
+                    // Registrado, mas o usuário precisa aprovar em Ajustes > Itens de Início.
+                    SMAppService.openSystemSettingsLoginItems()
+                    return
+                default:
+                    break // cai no fallback
+                }
+            } catch {
+                // cai no fallback
+            }
+            try installAgent()
+        } else {
+            if service.status != .notRegistered && service.status != .notFound {
+                try service.unregister()
+            }
+            removeAgent()
+        }
+    }
+
+    private static func installAgent() throws {
+        let installed = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Applications/BarStats.app/Contents/MacOS/BarStats").path
+        let plist: [String: Any] = [
+            "Label": label,
+            "ProgramArguments": [installed],
+            "RunAtLoad": true,
+            "ProcessType": "Interactive",
+        ]
+        let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+        try FileManager.default.createDirectory(
+            at: agentURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: agentURL, options: .atomic)
+    }
+
+    private static func removeAgent() {
+        if agentExists {
+            try? FileManager.default.removeItem(at: agentURL)
+        }
+    }
+}
