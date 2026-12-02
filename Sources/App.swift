@@ -373,7 +373,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         animTo = targets
         animStart = Date()
         guard animTimer == nil else { return }
-        let t = Timer(timeInterval: 1.0 / 30, target: self, selector: #selector(animationTick(_:)),
+        let t = Timer(timeInterval: 1.0 / 20, target: self, selector: #selector(animationTick(_:)),
                       userInfo: nil, repeats: true)
         RunLoop.main.add(t, forMode: .common)
         animTimer = t
