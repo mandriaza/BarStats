@@ -3,8 +3,9 @@ import AppKit
 /// Mini medidor com ponteiro para a barra de menus, no desenho do ícone do app.
 /// A imagem é vetorial (desenhada na hora), então fica nítida em qualquer tela.
 enum GaugeImage {
-    /// Proporção largura/altura do medidor (arco de 240°).
-    static let aspect: CGFloat = 1.15
+    /// Proporção largura/altura do medidor. O arco passa pelas laterais (0° e 180°), então a
+    /// largura é o diâmetro mais o traço: 2 × 0,533 + 0,2 ≈ 1,27 vezes a altura.
+    static let aspect: CGFloat = 1.28
 
     /// - Parameters:
     ///   - percent: 0...100; `nil` desenha só o trilho, sem ponteiro.
