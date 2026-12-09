@@ -60,6 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var intervalItems: [NSMenuItem] = []
     private var spacingItems: [NSMenuItem] = []
     private var lastSnapshot: SystemSnapshot?
+    private var menuIsOpen = false
 
     // Animação do ponteiro: ele desliza do valor anterior ao novo em vez de pular.
     private var shown: [String: Double] = [:]      // valor que o ponteiro mostra agora, por indicador
@@ -144,11 +145,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuWillOpen(_ menu: NSMenu) {
         updateLoginItemState()
         syncSettingsItems()
-        if menu === mainMenu { startTopSampling() }
+        if menu === mainMenu {
+            menuIsOpen = true
+            if let s = lastSnapshot { updateMenuItems(s) }
+            startTopSampling()
+        }
     }
 
     func menuDidClose(_ menu: NSMenu) {
-        if menu === mainMenu { stopTopSampling() }
+        if menu === mainMenu {
+            menuIsOpen = false
+            stopTopSampling()
+        }
     }
 
     // MARK: Apps que mais usam memória e CPU
@@ -541,7 +549,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         startNeedleAnimation(to: s)
         updateBar(force: false)
         checkCriticalAlert(s.pressure)
+        if menuIsOpen { updateMenuItems(s) }
+    }
 
+    /// Linhas de detalhe do menu. Só são atualizadas com o menu aberto (e ao abrir).
+    private func updateMenuItems(_ s: SystemSnapshot) {
         cpuItem.title = "CPU: \(pct(s.cpu))%"
         gpuItem.title = s.gpu.map { "GPU: \(pct($0))%" } ?? "GPU: indisponível"
         ramItem.title = "Memória: \(gb(s.ramUsed)) GB de \(gb(s.ramTotal)) GB usados"
