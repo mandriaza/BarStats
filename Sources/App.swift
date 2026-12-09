@@ -230,6 +230,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func icon(for bundlePath: String?) -> NSImage? {
         guard let bundlePath else { return nil }
         if let cached = iconCache[bundlePath] { return cached }
+        // Teto simples: o cache só guarda apps que já apareceram nas listas; ao passar de 64, recomeça.
+        if iconCache.count >= 64 { iconCache.removeAll(keepingCapacity: true) }
         let icon = NSWorkspace.shared.icon(forFile: bundlePath)
         icon.size = NSSize(width: 16, height: 16)
         iconCache[bundlePath] = icon
