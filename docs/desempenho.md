@@ -40,3 +40,46 @@ Custo das leituras, por chamada: CPU, GPU, memória e rede juntas 0,10 ms; lista
 O que o perfil mostrou no pior cenário: cerca de 65% do tempo dos timers é o macOS atualizando o
 item da barra a cada quadro da animação; montar o texto e desenhar o medidor é a menor parte.
 Sem vazamento de memória (`leaks`: 0) e sem crescimento em 90 s animando.
+
+## Versão 1.5.1 (depois das otimizações)
+
+Medido em 2026-12-09, na mesma máquina. Cada cenário foi medido de 1 a 4 vezes, em rodadas de 20 a
+30 s; onde houve mais de uma rodada, a tabela mostra a faixa. Parte das rodadas aconteceu com outros
+processos de teste abertos, então os valores variam mais que os da referência. Vale refazer com
+`Tools/medir.sh 60` numa máquina parada para ter números mais firmes.
+
+| Cenário | CPU antes (1.5.0) | CPU depois (1.5.1) | Despertares/s depois |
+|---|---|---|---|
+| Texto, sem animar, 10 s | 0,14% | 0,10% | 0,6 |
+| Texto, sem animar, 2 s | 0,51% | 0,43% | 5,2 |
+| Medidor, sem animações, 2 s | 0,63% | 0,60% a 0,85% | 4,6 a 5,6 |
+| Texto, animando números, 2 s | 3,17% | 1,39% a 3,17% | 14,2 a 17,4 |
+| Medidor, só números animados, 2 s | 4,15% | 1,90% | 12,9 |
+| Medidor, só ponteiro animado, 2 s | 8,19% | 2,49% a 4,09% | 14,0 a 17,9 |
+| Medidor, tudo animado, 2 s | 10,86% | 2,06% a 2,92% | 9,6 a 17,4 |
+| Medidor, tudo animado, 1 s | 12,02% | 1,64% a 5,33% | 12,4 a 26,9 |
+
+Memória ao abrir: 13,8 a 14,9 MB, igual à 1.5.0.
+
+O que mudou:
+
+- A animação passou de 20 para 12 quadros por segundo, dura no máximo 0,6 s (antes 1,2 s) e só
+  acontece quando o valor muda 3 pontos ou mais; mudanças menores são aplicadas direto.
+- As linhas de detalhe do menu só são atualizadas com o menu aberto.
+- O cache de ícones das listas de apps tem teto de 64 apps.
+
+O que foi testado e descartado:
+
+- **Cache das imagens do medidor**: sem ganho mensurável de CPU (2,54% contra 2,49% em "só
+  ponteiro") e cerca de 1,5 MB a mais de memória.
+- **Rasterizar os ícones das listas ou esvaziar o cache ao fechar o menu**: não libera memória; a
+  rasterização ficou até um pouco pior.
+
+Sobre a memória depois de abrir o menu: o app sobe cerca de 12 MB na primeira vez que qualquer menu
+abre e fica assim. Num programa de teste, um menu só de texto, sem ícones, tem o mesmo salto; a
+origem são tabelas de conversão de cor do macOS (ColorSync) criadas ao desenhar a janela do menu.
+É custo fixo do sistema, fora do alcance do app. No app instalado isso é inferência (o tamanho do
+salto e dos blocos de memória batem), não foi confirmado com rastro de pilha.
+
+Não concluído: animar o ponteiro com Core Animation, para o app não acordar a cada quadro. O
+experimento foi interrompido antes de dar resultado.
