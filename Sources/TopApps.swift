@@ -1,0 +1,109 @@
+import Darwin
+import Foundation
+
+/// Uso de um app (todos os seus processos somados).
+struct AppUsage: Sendable {
+    let name: String
+    let bundlePath: String?  // caminho do .app, para o ícone; nil em processos sem app
+    let memory: UInt64       // bytes (footprint, o mesmo da coluna "Memória" do Monitor de Atividade)
+    let cpu: Double          // % de um núcleo desde a leitura anterior (pode passar de 100)
+}
+
+/// Lista os processos e agrupa por app. Não é Sendable: use sempre na mesma thread.
+final class ProcessSampler {
+    private struct Reading {
+        let key: String
+        let name: String
+        let bundlePath: String?
+        let footprint: UInt64
+        let cpuNanos: UInt64
+    }
+
+    private var previous: [pid_t: UInt64] = [:] // tempo de CPU (ns) de cada pid na leitura anterior
+    private var previousTime: UInt64 = 0         // relógio (ns) da leitura anterior
+    private let timebase: mach_timebase_info_data_t = {
+        var t = mach_timebase_info_data_t()
+        mach_timebase_info(&t)
+        return t
+    }()
+    private var names: [String: (name: String, path: String?)] = [:] // cache chave -> nome exibido
+
+    /// Lê todos os processos que o macOS deixa ler e devolve os apps ordenados pelo uso.
+    /// `cpu` só tem valor útil a partir da segunda chamada; na primeira vem 0.
+    func sample() -> [AppUsage] {
+        let now = DispatchTime.now().uptimeNanoseconds
+        let elapsed = previousTime > 0 ? Double(now - previousTime) : 0
+
+        var groups: [String: (name: String, path: String?, memory: UInt64, cpuDelta: UInt64)] = [:]
+        var current: [pid_t: UInt64] = [:]
+
+        for pid in allPIDs() where pid > 0 {
+            guard let reading = read(pid) else { continue }
+            current[pid] = reading.cpuNanos
+            let delta = previous[pid].map { reading.cpuNanos >= $0 ? reading.cpuNanos - $0 : 0 } ?? 0
+            var group = groups[reading.key] ?? (reading.name, reading.bundlePath, 0, 0)
+            group.memory += reading.footprint
+            group.cpuDelta += delta
+            groups[reading.key] = group
+        }
+
+        previous = current
+        previousTime = now
+        return groups.values.map {
+            AppUsage(name: $0.name, bundlePath: $0.path, memory: $0.memory,
+                     cpu: elapsed > 0 ? Double($0.cpuDelta) / elapsed * 100 : 0)
+        }
+    }
+
+    private static func string(from buffer: [CChar]) -> String {
+        String(decoding: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+    }
+
+    // MARK: - Leitura de um processo
+
+    private func allPIDs() -> [pid_t] {
+        let count = proc_listallpids(nil, 0)
+        guard count > 0 else { return [] }
+        var pids = [pid_t](repeating: 0, count: Int(count) * 2)
+        let bytes = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.stride))
+        guard bytes > 0 else { return [] }
+        return Array(pids.prefix(Int(bytes) / MemoryLayout<pid_t>.stride))
+    }
+
+    private func read(_ pid: pid_t) -> Reading? {
+        var info = rusage_info_v4()
+        let status = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) {
+                proc_pid_rusage(pid, RUSAGE_INFO_V4, $0)
+            }
+        }
+        guard status == 0 else { return nil } // processo de outro usuário ou do sistema: sem acesso
+
+        var buffer = [CChar](repeating: 0, count: 4096)
+        let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
+        let path = length > 0 ? Self.string(from: buffer) : nil
+        let (key, name, bundle) = identity(path: path, pid: pid)
+
+        let ticks = info.ri_user_time + info.ri_system_time
+        let nanos = ticks * UInt64(timebase.numer) / UInt64(timebase.denom)
+        return Reading(key: key, name: name, bundlePath: bundle, footprint: info.ri_phys_footprint, cpuNanos: nanos)
+    }
+
+    /// Chave de agrupamento e nome: o `.app` mais externo (junta os processos auxiliares do
+    /// Chrome, Slack etc. no app); sem app, o nome do próprio processo.
+    private func identity(path: String?, pid: pid_t) -> (key: String, name: String, bundle: String?) {
+        if let path, let range = path.range(of: ".app/") ?? (path.hasSuffix(".app") ? path.range(of: ".app") : nil) {
+            let bundlePath = String(path[..<range.lowerBound]) + ".app"
+            if let cached = names[bundlePath] { return (bundlePath, cached.name, bundlePath) }
+            let name = FileManager.default.displayName(atPath: bundlePath)
+                .replacingOccurrences(of: ".app", with: "")
+            names[bundlePath] = (name, bundlePath)
+            return (bundlePath, name, bundlePath)
+        }
+        var nameBuffer = [CChar](repeating: 0, count: 256)
+        proc_name(pid, &nameBuffer, UInt32(nameBuffer.count))
+        let name = Self.string(from: nameBuffer)
+        let shown = name.isEmpty ? (path.map { ($0 as NSString).lastPathComponent } ?? "pid \(pid)") : name
+        return ("proc:" + shown, shown, nil)
+    }
+}

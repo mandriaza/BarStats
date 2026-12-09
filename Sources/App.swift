@@ -26,6 +26,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem?
     private var timer: Timer?
 
+    // Apps que mais usam memória e CPU (só medidos enquanto o menu está aberto).
+    private let processSampler = ProcessSampler()
+    private var topTimer: Timer?
+    private var mainMenu: NSMenu?
+    private var memoryAppItems: [NSMenuItem] = []
+    private var cpuAppItems: [NSMenuItem] = []
+    private let cpuPlaceholder = NSMenuItem(title: "Medindo…", action: nil, keyEquivalent: "")
+    private var iconCache: [String: NSImage] = [:]
+    private static let topCount = 10
+
     private let cpuItem = NSMenuItem(title: "CPU: –", action: nil, keyEquivalent: "")
     private let gpuItem = NSMenuItem(title: "GPU: –", action: nil, keyEquivalent: "")
     private let ramItem = NSMenuItem(title: "Memória: –", action: nil, keyEquivalent: "")
@@ -91,11 +101,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         menu.autoenablesItems = false
         menu.delegate = self
+        mainMenu = menu
 
         for item in [cpuItem, gpuItem, ramItem, pressureItem, netItem] {
             item.isEnabled = false
             menu.addItem(item)
         }
+        menu.addItem(.separator())
+
+        let memoryParent = NSMenuItem(title: "Apps que mais usam memória", action: nil, keyEquivalent: "")
+        memoryParent.submenu = buildTopMenu(items: &memoryAppItems, placeholder: nil)
+        menu.addItem(memoryParent)
+        let cpuParent = NSMenuItem(title: "Apps que mais usam CPU", action: nil, keyEquivalent: "")
+        cpuParent.submenu = buildTopMenu(items: &cpuAppItems, placeholder: cpuPlaceholder)
+        menu.addItem(cpuParent)
         menu.addItem(.separator())
 
         let settingsItem = NSMenuItem(title: "Configurações", action: nil, keyEquivalent: "")
@@ -119,6 +138,97 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuWillOpen(_ menu: NSMenu) {
         updateLoginItemState()
         syncSettingsItems()
+        if menu === mainMenu { startTopSampling() }
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        if menu === mainMenu { stopTopSampling() }
+    }
+
+    // MARK: Apps que mais usam memória e CPU
+
+    private func buildTopMenu(items: inout [NSMenuItem], placeholder: NSMenuItem?) -> NSMenu {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        if let placeholder {
+            placeholder.isEnabled = false
+            menu.addItem(placeholder)
+        }
+        for _ in 0..<Self.topCount {
+            let item = NSMenuItem(title: "", action: #selector(openActivityMonitor(_:)), keyEquivalent: "")
+            item.target = self
+            item.isHidden = true
+            menu.addItem(item)
+            items.append(item)
+        }
+        return menu
+    }
+
+    /// Mede ao abrir o menu: a memória aparece na hora; a CPU, na leitura seguinte (a CPU é a
+    /// diferença entre duas leituras). Depois atualiza a cada 2 s enquanto o menu ficar aberto.
+    private func startTopSampling() {
+        updateTopApps(processSampler.sample(), cpuReady: false)
+        topTimer?.invalidate()
+        let t = Timer(fireAt: Date().addingTimeInterval(1), interval: 2, target: self,
+                      selector: #selector(topTick(_:)), userInfo: nil, repeats: true)
+        RunLoop.main.add(t, forMode: .common) // roda com o menu aberto
+        topTimer = t
+    }
+
+    private func stopTopSampling() {
+        topTimer?.invalidate()
+        topTimer = nil
+    }
+
+    @objc private func topTick(_ timer: Timer) {
+        updateTopApps(processSampler.sample(), cpuReady: true)
+    }
+
+    private func updateTopApps(_ apps: [AppUsage], cpuReady: Bool) {
+        let byMemory = apps.sorted { $0.memory > $1.memory }.prefix(Self.topCount)
+        fill(memoryAppItems, with: Array(byMemory)) { memoryText($0.memory) }
+
+        let busy = apps.filter { $0.cpu >= 0.1 }.sorted { $0.cpu > $1.cpu }.prefix(Self.topCount)
+        cpuPlaceholder.title = cpuReady ? "Nenhum app com uso relevante" : "Medindo…"
+        cpuPlaceholder.isHidden = cpuReady && !busy.isEmpty
+        fill(cpuAppItems, with: cpuReady ? Array(busy) : []) { "\(pct($0.cpu))%" }
+    }
+
+    private func fill(_ items: [NSMenuItem], with apps: [AppUsage], value: (AppUsage) -> String) {
+        let tabs = NSMutableParagraphStyle()
+        tabs.tabStops = [NSTextTab(textAlignment: .right, location: 250, options: [:])]
+        let attributes: [NSAttributedString.Key: Any] = [
+            .paragraphStyle: tabs, .font: NSFont.menuFont(ofSize: 0),
+        ]
+        for (i, item) in items.enumerated() {
+            guard i < apps.count else {
+                item.isHidden = true
+                continue
+            }
+            let app = apps[i]
+            let name = app.name.count > 28 ? String(app.name.prefix(27)) + "…" : app.name
+            item.attributedTitle = NSAttributedString(string: "\(name)\t\(value(app))", attributes: attributes)
+            item.image = icon(for: app.bundlePath)
+            item.isHidden = false
+        }
+    }
+
+    private func icon(for bundlePath: String?) -> NSImage? {
+        guard let bundlePath else { return nil }
+        if let cached = iconCache[bundlePath] { return cached }
+        let icon = NSWorkspace.shared.icon(forFile: bundlePath)
+        icon.size = NSSize(width: 16, height: 16)
+        iconCache[bundlePath] = icon
+        return icon
+    }
+
+    private func memoryText(_ bytes: UInt64) -> String {
+        bytes >= 1_073_741_824 ? "\(gb(bytes)) GB" : "\(bytes / 1_048_576) MB"
+    }
+
+    @objc private func openActivityMonitor(_ sender: NSMenuItem) {
+        let url = URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app")
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
     }
 
     private func updateLoginItemState() {

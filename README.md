@@ -6,7 +6,9 @@ Miniapp de barra de menus para macOS que mostra o uso de **CPU** e **GPU** e a *
 memória** (ex.: `CPU 12%  GPU 35%  PRES 15%`), além da velocidade de **download e upload**, atualizado a cada 2 segundos. Não aparece no Dock.
 Se preferir, cada indicador pode aparecer como um **mini medidor com ponteiro** (veja *Estilo*
 em Configurações).
-Clicando no texto abre um menu com os detalhes (incluindo a memória usada em GB),
+Clicando no texto abre um menu com os detalhes (incluindo a memória usada em GB), as listas
+**Apps que mais usam memória** e **Apps que mais usam CPU** (os 10 primeiros, com ícone, medidos só
+enquanto o menu está aberto; clicar abre o Monitor de Atividade),
 **Configurações**, a opção **Abrir ao iniciar o Mac** e **Sair** (⌘Q).
 
 Swift puro + AppKit, compilado com `swiftc` (Command Line Tools); não precisa de Xcode.
