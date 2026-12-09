@@ -68,6 +68,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var animStart = Date()
     private var animTimer: Timer?
     private var renderKey = "" // resumo do que está desenhado na barra, para pular quadros iguais
+    /// Quadros por segundo da animação. Cada quadro faz o macOS redesenhar o item da barra, e é
+    /// isso que custa CPU (veja docs/desempenho.md); 12 ainda parece contínuo num ponteiro tão pequeno.
+    private static let animationFPS: Double = 12
+    /// Mudanças menores que isto (em pontos percentuais) são aplicadas direto, sem animar.
+    private static let minAnimatedDelta: Double = 3
 
     private let barFont = NSFont.monospacedDigitSystemFont(
         ofSize: NSFont.menuBarFont(ofSize: 0).pointSize, weight: .regular)
@@ -491,18 +496,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             shown = targets
             return
         }
-        animFrom = shown
+        // Só anima o que mudou de forma visível; o resto já parte do valor final.
+        var from = shown
+        for (key, to) in targets where abs(to - (from[key] ?? to)) < Self.minAnimatedDelta {
+            from[key] = to
+        }
+        guard targets.contains(where: { $0.value != (from[$0.key] ?? $0.value) }) else {
+            animTimer?.invalidate()
+            animTimer = nil
+            shown = targets
+            return
+        }
+        animFrom = from
         animTo = targets
         animStart = Date()
         guard animTimer == nil else { return }
-        let t = Timer(timeInterval: 1.0 / 20, target: self, selector: #selector(animationTick(_:)),
+        let t = Timer(timeInterval: 1.0 / Self.animationFPS, target: self, selector: #selector(animationTick(_:)),
                       userInfo: nil, repeats: true)
         RunLoop.main.add(t, forMode: .common)
         animTimer = t
     }
 
     @objc private func animationTick(_ timer: Timer) {
-        let duration = min(1.2, settings.interval * 0.6)
+        let duration = min(0.6, settings.interval * 0.4)
         let t = min(Date().timeIntervalSince(animStart) / duration, 1)
         let eased = t * t * (3 - 2 * t) // começa e termina devagar
         var next: [String: Double] = [:]
