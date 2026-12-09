@@ -27,6 +27,7 @@ final class Settings {
         static let showGPU = "mostrarGPU"
         static let showPressure = "mostrarPressao"
         static let showNetwork = "mostrarRede"
+        static let showLabels = "mostrarRotulos"
         static let colorPressure = "colorirPressao"
         static let spacing = "espacamento"
         static let interval = "intervalo"
@@ -51,6 +52,7 @@ final class Settings {
             Key.showGPU: true,
             Key.showPressure: true,
             Key.showNetwork: true,
+            Key.showLabels: true,
             Key.colorPressure: true,
             Key.spacing: Spacing.normal.rawValue,
             Key.interval: Settings.defaultInterval,
@@ -81,6 +83,12 @@ final class Settings {
     var showNetwork: Bool {
         get { defaults.bool(forKey: Key.showNetwork) }
         set { defaults.set(newValue, forKey: Key.showNetwork) }
+    }
+
+    /// Mostra os rótulos (CPU, GPU, PRES) antes de cada valor; desligado, a barra fica só com os números.
+    var showLabels: Bool {
+        get { defaults.bool(forKey: Key.showLabels) }
+        set { defaults.set(newValue, forKey: Key.showLabels) }
     }
 
     var colorPressure: Bool {

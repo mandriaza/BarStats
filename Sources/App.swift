@@ -47,6 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let showGPUItem = NSMenuItem(title: "Mostrar GPU", action: nil, keyEquivalent: "")
     private let showPressureItem = NSMenuItem(title: "Mostrar pressão da memória", action: nil, keyEquivalent: "")
     private let showNetworkItem = NSMenuItem(title: "Mostrar rede (download e upload)", action: nil, keyEquivalent: "")
+    private let showLabelsItem = NSMenuItem(title: "Mostrar rótulos (CPU, GPU, PRES)", action: nil, keyEquivalent: "")
     private let colorItem = NSMenuItem(title: "Colorir a pressão", action: nil, keyEquivalent: "")
     private let gaugeNumberItem = NSMenuItem(title: "Mostrar número no medidor", action: nil, keyEquivalent: "")
     private let gaugeColorItem = NSMenuItem(title: "Medidor colorido", action: nil, keyEquivalent: "")
@@ -266,7 +267,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let styleMenu = NSMenu()
         styleMenu.autoenablesItems = false
         for option in BarStyle.allCases {
-            let item = NSMenuItem(title: option == .gauge ? "Medidor" : "Texto",
+            let item = NSMenuItem(title: option == .gauge ? "Medidor" : "Texto (só números)",
                                   action: #selector(chooseStyle(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = option.rawValue
@@ -275,7 +276,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         styleParent.submenu = styleMenu
         menu.addItem(styleParent)
-        for item in [gaugeNumberItem, gaugeColorItem, animatePointerItem, animateItem] {
+        for item in [showLabelsItem, gaugeNumberItem, gaugeColorItem, animatePointerItem, animateItem] {
             item.target = self
             item.action = #selector(toggleSetting(_:))
             menu.addItem(item)
@@ -340,6 +341,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         colorItem.isEnabled = settings.showPressure
         alertItem.state = settings.alertCritical ? .on : .off
 
+        showLabelsItem.state = settings.showLabels ? .on : .off
         gaugeNumberItem.state = settings.gaugeShowsNumber ? .on : .off
         gaugeColorItem.state = settings.gaugeColored ? .on : .off
         animateItem.state = settings.animateNumbers ? .on : .off
@@ -366,6 +368,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case showPressureItem: settings.showPressure.toggle()
         case showNetworkItem: settings.showNetwork.toggle()
         case colorItem: settings.colorPressure.toggle()
+        case showLabelsItem: settings.showLabels.toggle()
         case gaugeNumberItem: settings.gaugeShowsNumber.toggle()
         case gaugeColorItem: settings.gaugeColored.toggle()
         case animateItem: settings.animateNumbers.toggle()
@@ -569,13 +572,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // O número conta junto com o ponteiro (se "Animar números" estiver ligado).
             let counted = settings.animateNumbers ? (shown[label] ?? percent) : percent
             let number = percent == nil ? "–" : paddedPercent(counted ?? 0)
-            key += "\(label)|\(number)|\(level.map { "\($0)" } ?? "")|"
+            key += "\(label)|\(settings.showLabels)|\(number)|\(level.map { "\($0)" } ?? "")|"
 
             guard settings.style == .gauge else {
-                return NSAttributedString(string: "\(label) \(number)", attributes: attrs)
+                return NSAttributedString(string: settings.showLabels ? "\(label) \(number)" : number, attributes: attrs)
             }
 
-            let result = NSMutableAttributedString(string: "\(label) ", attributes: [.font: barFont])
+            let result = NSMutableAttributedString(string: settings.showLabels ? "\(label) " : "", attributes: [.font: barFont])
             let height = (barFont.capHeight + 6).rounded()
             let attachment = NSTextAttachment()
             // Ponteiro em passos de 1°: abaixo disso a mudança não aparece na tela.

@@ -32,7 +32,9 @@ No menu do app, em **Configurações** (as escolhas ficam guardadas e valem na h
   indicador fica sempre ligado. A rede aparece como `↓1,2M ↑340K` (download e upload por segundo,
   somando Wi-Fi e Ethernet; sempre em texto, mesmo no estilo Medidor) e, no menu, com mais detalhe.
 - **Colorir a pressão**: liga ou desliga a cor verde, amarela e vermelha.
-- **Estilo**: **Texto** (padrão, `CPU 12%`) ou **Medidor**, um mini medidor com ponteiro no
+- **Mostrar rótulos (CPU, GPU, PRES)** (ligado por padrão): desligado, a barra mostra só os valores,
+  como `12%  35%  15%`, sem as palavras. Vale nos dois estilos.
+- **Estilo**: **Texto (só números)** (padrão, `CPU 12%`, sem medidor) ou **Medidor**, um mini medidor com ponteiro no
   mesmo desenho do ícone do app.
 - **Mostrar número no medidor**: mantém o `12%` ao lado do medidor (ligado por padrão). Só vale
   no estilo Medidor.
