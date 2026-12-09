@@ -3,7 +3,7 @@
 # BarStats
 
 Miniapp de barra de menus para macOS que mostra o uso de **CPU** e **GPU** e a **pressão da
-memória** (ex.: `CPU 12%  GPU 35%  PRES 15%`), atualizado a cada 2 segundos. Não aparece no Dock.
+memória** (ex.: `CPU 12%  GPU 35%  PRES 15%`), além da velocidade de **download e upload**, atualizado a cada 2 segundos. Não aparece no Dock.
 Se preferir, cada indicador pode aparecer como um **mini medidor com ponteiro** (veja *Estilo*
 em Configurações).
 Clicando no texto abre um menu com os detalhes (incluindo a memória usada em GB),
@@ -26,8 +26,9 @@ Só compilar, sem instalar: `./build.sh` (gera `build/BarStats.app`).
 
 No menu do app, em **Configurações** (as escolhas ficam guardadas e valem na hora):
 
-- **Mostrar CPU / GPU / pressão da memória**: escolhe o que aparece na barra. Pelo menos um
-  indicador fica sempre ligado.
+- **Mostrar CPU / GPU / pressão da memória / rede**: escolhe o que aparece na barra. Pelo menos um
+  indicador fica sempre ligado. A rede aparece como `↓1,2M ↑340K` (download e upload por segundo,
+  somando Wi-Fi e Ethernet; sempre em texto, mesmo no estilo Medidor) e, no menu, com mais detalhe.
 - **Colorir a pressão**: liga ou desliga a cor verde, amarela e vermelha.
 - **Estilo**: **Texto** (padrão, `CPU 12%`) ou **Medidor**, um mini medidor com ponteiro no
   mesmo desenho do ícone do app.

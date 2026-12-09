@@ -26,6 +26,7 @@ final class Settings {
         static let showCPU = "mostrarCPU"
         static let showGPU = "mostrarGPU"
         static let showPressure = "mostrarPressao"
+        static let showNetwork = "mostrarRede"
         static let colorPressure = "colorirPressao"
         static let spacing = "espacamento"
         static let interval = "intervalo"
@@ -49,6 +50,7 @@ final class Settings {
             Key.showCPU: true,
             Key.showGPU: true,
             Key.showPressure: true,
+            Key.showNetwork: true,
             Key.colorPressure: true,
             Key.spacing: Spacing.normal.rawValue,
             Key.interval: Settings.defaultInterval,
@@ -74,6 +76,11 @@ final class Settings {
     var showPressure: Bool {
         get { defaults.bool(forKey: Key.showPressure) }
         set { defaults.set(newValue, forKey: Key.showPressure) }
+    }
+
+    var showNetwork: Bool {
+        get { defaults.bool(forKey: Key.showNetwork) }
+        set { defaults.set(newValue, forKey: Key.showNetwork) }
     }
 
     var colorPressure: Bool {

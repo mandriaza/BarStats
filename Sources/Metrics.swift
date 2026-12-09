@@ -8,6 +8,8 @@ struct SystemSnapshot {
     let ramUsed: UInt64      // bytes, "Memória Usada" do Monitor de Atividade (app + wired + comprimida)
     let ramTotal: UInt64     // bytes, memória física
     let pressure: MemoryPressure? // nil se não der para ler
+    let netDown: Double      // bytes/s recebidos (Wi-Fi/Ethernet) desde a amostra anterior
+    let netUp: Double        // bytes/s enviados
 }
 
 /// Pressão da memória: percentual (100 − kern.memorystatus_level) e nível oficial
@@ -26,6 +28,9 @@ final class MetricsSampler {
     private let pageSize: UInt64
     /// Ticks acumulados (ocupado, total) de todos os núcleos na amostra anterior.
     private var previousTicks: (busy: UInt64, total: UInt64)
+    /// Contadores (32 bits, dão a volta) por interface e instante da amostra anterior.
+    private var previousNet: [String: (rx: UInt32, tx: UInt32)] = [:]
+    private var previousNetDate = Date()
 
     init() {
         var size: vm_size_t = 0
@@ -34,6 +39,8 @@ final class MetricsSampler {
         // sample() já mede o intervalo desde o init (ou a média desde o boot).
         previousTicks = (0, 0)
         previousTicks = cpuTicks() ?? (0, 0)
+        _ = netCounters() // baseline da rede
+        previousNetDate = Date()
     }
 
     deinit {
@@ -41,11 +48,54 @@ final class MetricsSampler {
     }
 
     func sample() -> SystemSnapshot {
-        SystemSnapshot(cpu: cpuUsage(),
+        let net = networkRate()
+        return SystemSnapshot(cpu: cpuUsage(),
                        gpu: gpuUsage(),
                        ramUsed: ramUsed(),
                        ramTotal: ProcessInfo.processInfo.physicalMemory,
-                       pressure: memoryPressure())
+                       pressure: memoryPressure(),
+                       netDown: net.down,
+                       netUp: net.up)
+    }
+
+    // MARK: - Rede
+
+    /// Bytes recebidos/enviados por interface física (en0, en1...), sem loopback, VPN nem bridges,
+    /// para não contar o mesmo tráfego duas vezes.
+    private func netCounters() -> [String: (rx: UInt32, tx: UInt32)] {
+        var list: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&list) == 0, let first = list else { return [:] }
+        defer { freeifaddrs(list) }
+        var result: [String: (rx: UInt32, tx: UInt32)] = [:]
+        var cursor: UnsafeMutablePointer<ifaddrs>? = first
+        while let ifa = cursor {
+            defer { cursor = ifa.pointee.ifa_next }
+            guard let addr = ifa.pointee.ifa_addr, addr.pointee.sa_family == UInt8(AF_LINK),
+                  let data = ifa.pointee.ifa_data else { continue }
+            let name = String(cString: ifa.pointee.ifa_name)
+            guard name.hasPrefix("en"), ifa.pointee.ifa_flags & UInt32(IFF_UP) != 0 else { continue }
+            let stats = data.assumingMemoryBound(to: if_data.self).pointee
+            result[name] = (stats.ifi_ibytes, stats.ifi_obytes)
+        }
+        return result
+    }
+
+    /// Velocidade média (bytes/s) entre esta chamada e a anterior.
+    private func networkRate() -> (down: Double, up: Double) {
+        let now = Date()
+        let current = netCounters()
+        defer { previousNet = current; previousNetDate = now }
+        let elapsed = now.timeIntervalSince(previousNetDate)
+        guard elapsed > 0.1 else { return (0, 0) }
+        var rx: UInt64 = 0, tx: UInt64 = 0
+        for (name, value) in current {
+            // Interface nova (acabou de ligar): sem referência, ignora esta leitura.
+            guard let old = previousNet[name] else { continue }
+            // Subtração com volta de 32 bits, para o contador que dá a volta em 4 GB.
+            rx += UInt64(value.rx &- old.rx)
+            tx += UInt64(value.tx &- old.tx)
+        }
+        return (Double(rx) / elapsed, Double(tx) / elapsed)
     }
 
     // MARK: - CPU

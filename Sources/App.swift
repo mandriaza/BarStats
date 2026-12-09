@@ -30,11 +30,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let gpuItem = NSMenuItem(title: "GPU: –", action: nil, keyEquivalent: "")
     private let ramItem = NSMenuItem(title: "Memória: –", action: nil, keyEquivalent: "")
     private let pressureItem = NSMenuItem(title: "Pressão da memória: –", action: nil, keyEquivalent: "")
+    private let netItem = NSMenuItem(title: "Rede: –", action: nil, keyEquivalent: "")
     private let loginItem = NSMenuItem(title: "Abrir ao iniciar o Mac", action: nil, keyEquivalent: "")
 
     private let showCPUItem = NSMenuItem(title: "Mostrar CPU", action: nil, keyEquivalent: "")
     private let showGPUItem = NSMenuItem(title: "Mostrar GPU", action: nil, keyEquivalent: "")
     private let showPressureItem = NSMenuItem(title: "Mostrar pressão da memória", action: nil, keyEquivalent: "")
+    private let showNetworkItem = NSMenuItem(title: "Mostrar rede (download e upload)", action: nil, keyEquivalent: "")
     private let colorItem = NSMenuItem(title: "Colorir a pressão", action: nil, keyEquivalent: "")
     private let gaugeNumberItem = NSMenuItem(title: "Mostrar número no medidor", action: nil, keyEquivalent: "")
     private let gaugeColorItem = NSMenuItem(title: "Medidor colorido", action: nil, keyEquivalent: "")
@@ -90,7 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.autoenablesItems = false
         menu.delegate = self
 
-        for item in [cpuItem, gpuItem, ramItem, pressureItem] {
+        for item in [cpuItem, gpuItem, ramItem, pressureItem, netItem] {
             item.isEnabled = false
             menu.addItem(item)
         }
@@ -143,7 +145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         menu.autoenablesItems = false
 
-        for item in [showCPUItem, showGPUItem, showPressureItem, colorItem] {
+        for item in [showCPUItem, showGPUItem, showPressureItem, showNetworkItem, colorItem] {
             item.target = self
             item.action = #selector(toggleSetting(_:))
             menu.addItem(item)
@@ -216,10 +218,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         showCPUItem.state = settings.showCPU ? .on : .off
         showGPUItem.state = settings.showGPU ? .on : .off
         showPressureItem.state = settings.showPressure ? .on : .off
+        showNetworkItem.state = settings.showNetwork ? .on : .off
         colorItem.state = settings.colorPressure ? .on : .off
 
         let indicators = [(showCPUItem, settings.showCPU), (showGPUItem, settings.showGPU),
-                          (showPressureItem, settings.showPressure)]
+                          (showPressureItem, settings.showPressure), (showNetworkItem, settings.showNetwork)]
         let onlyOne = indicators.filter { $0.1 }.count == 1
         for (item, isOn) in indicators {
             item.isEnabled = !(onlyOne && isOn)
@@ -251,6 +254,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case showCPUItem: settings.showCPU.toggle()
         case showGPUItem: settings.showGPU.toggle()
         case showPressureItem: settings.showPressure.toggle()
+        case showNetworkItem: settings.showNetwork.toggle()
         case colorItem: settings.colorPressure.toggle()
         case gaugeNumberItem: settings.gaugeShowsNumber.toggle()
         case gaugeColorItem: settings.gaugeColored.toggle()
@@ -414,6 +418,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         ramItem.title = "Memória: \(gb(s.ramUsed)) GB de \(gb(s.ramTotal)) GB usados"
         pressureItem.title = s.pressure.map { "Pressão da memória: \(pct($0.percent))% (\(name(for: $0.level)))" }
             ?? "Pressão da memória: indisponível"
+        netItem.title = "Rede: ↓ \(speedText(s.netDown, padded: false))  ↑ \(speedText(s.netUp, padded: false))"
+    }
+
+    /// Velocidade curta (`0B`, `340K`, `1,2M`). Com `padded`, reserva 4 colunas para a barra não
+    /// mudar muito de largura.
+    private func speedText(_ bytesPerSecond: Double, padded: Bool = true) -> String {
+        let v = max(0, bytesPerSecond)
+        let text: String
+        switch v {
+        case ..<1_000: text = "\(Int(v))B"
+        case ..<999_500: text = "\(Int((v / 1_000).rounded()))K"
+        case ..<9_950_000: text = String(format: "%.1fM", locale: ptBR, v / 1_000_000)
+        case ..<999_500_000: text = "\(Int((v / 1_000_000).rounded()))M"
+        default: text = String(format: "%.1fG", locale: ptBR, v / 1_000_000_000)
+        }
+        guard padded else { return text.replacingOccurrences(of: "B", with: " B/s")
+            .replacingOccurrences(of: "K", with: " KB/s").replacingOccurrences(of: "M", with: " MB/s")
+            .replacingOccurrences(of: "G", with: " GB/s") }
+        return String(repeating: "\u{2007}", count: max(0, 4 - text.count)) + text
     }
 
     /// Monta o texto da barra só com os indicadores ligados nas configurações.
@@ -467,6 +490,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         if settings.showPressure {
             parts.append(part("PRES", s.pressure?.percent, level: s.pressure?.level))
+        }
+
+        if settings.showNetwork {
+            let text = "↓\(speedText(s.netDown)) ↑\(speedText(s.netUp))"
+            key += "NET|\(text)|"
+            parts.append(plain(text))
         }
 
         let title = NSMutableAttributedString()
