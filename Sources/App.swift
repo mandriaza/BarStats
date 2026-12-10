@@ -77,6 +77,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private let barFont = NSFont.monospacedDigitSystemFont(
         ofSize: NSFont.menuBarFont(ofSize: 0).pointSize, weight: .regular)
+    /// Fonte de largura fixa para a rede: letras (B, K, M) e vírgula não têm largura de dígito
+    /// na fonte da barra, e a troca de unidade (340K → 1,2M) deslocava o item.
+    private let netFont = NSFont.monospacedSystemFont(
+        ofSize: NSFont.menuBarFont(ofSize: 0).pointSize, weight: .regular)
     private let ptBR = Locale(identifier: "pt_BR")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -564,8 +568,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         netItem.title = "Rede: ↓ \(speedText(s.netDown, padded: false))  ↑ \(speedText(s.netUp, padded: false))"
     }
 
-    /// Velocidade curta (`0B`, `340K`, `1,2M`). Com `padded`, reserva 4 colunas para a barra não
-    /// mudar muito de largura.
+    /// Velocidade curta (`0B`, `340K`, `1,2M`). Com `padded`, reserva 4 colunas com espaço comum,
+    /// que na fonte monoespaçada da rede tem a mesma largura dos outros caracteres: a barra não muda
+    /// de largura em nenhuma troca de unidade.
     private func speedText(_ bytesPerSecond: Double, padded: Bool = true) -> String {
         let v = max(0, bytesPerSecond)
         let text: String
@@ -579,7 +584,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard padded else { return text.replacingOccurrences(of: "B", with: " B/s")
             .replacingOccurrences(of: "K", with: " KB/s").replacingOccurrences(of: "M", with: " MB/s")
             .replacingOccurrences(of: "G", with: " GB/s") }
-        return String(repeating: "\u{2007}", count: max(0, 4 - text.count)) + text
+        return String(repeating: " ", count: max(0, 4 - text.count)) + text
     }
 
     /// Monta o texto da barra só com os indicadores ligados nas configurações.
@@ -638,7 +643,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if settings.showNetwork {
             let text = "↓\(speedText(s.netDown)) ↑\(speedText(s.netUp))"
             key += "NET|\(text)|"
-            parts.append(plain(text))
+            parts.append(NSAttributedString(string: text, attributes: [.font: netFont]))
         }
 
         let title = NSMutableAttributedString()
