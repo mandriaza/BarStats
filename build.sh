@@ -22,4 +22,7 @@ cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
 codesign --force -s - "$APP"
 
+# A cópia em build/ não deve aparecer no Launchpad ao lado da instalada.
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$APP" >/dev/null 2>&1 || true
+
 echo "OK: $APP"
