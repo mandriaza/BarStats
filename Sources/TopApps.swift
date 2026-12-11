@@ -9,6 +9,52 @@ struct AppUsage: Sendable {
     let cpu: Double          // % de um núcleo desde a leitura anterior (pode passar de 100)
 }
 
+/// Velocidade de rede de um app (todos os seus processos somados), em bytes por segundo.
+struct AppTraffic: Sendable {
+    let name: String
+    let bundlePath: String?
+    let down: Double
+    let up: Double
+    var total: Double { down + up }
+}
+
+/// Bytes recebidos e enviados por processo, lidos do `nettop` que vem com o macOS. O sistema não
+/// dá esse dado por processo de outra forma pública; o `nettop` não precisa de administrador.
+enum Nettop {
+    struct Row: Sendable {
+        let pid: pid_t
+        let name: String
+        let bytesIn: UInt64
+        let bytesOut: UInt64
+    }
+
+    /// Uma leitura (cerca de 15 ms). Bloqueia: chame fora da thread principal.
+    static func read() -> [Row] {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/nettop")
+        process.arguments = ["-P", "-L", "1", "-x", "-n", "-J", "bytes_in,bytes_out"]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = FileHandle.nullDevice
+        do { try process.run() } catch { return [] }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        guard process.terminationStatus == 0 else { return [] }
+        return parse(String(decoding: data, as: UTF8.self))
+    }
+
+    /// Linhas no formato `nome.pid,bytes_in,bytes_out,`; o nome pode ter pontos e vem cortado.
+    static func parse(_ text: String) -> [Row] {
+        text.split(separator: "\n").compactMap { line in
+            let fields = line.split(separator: ",", omittingEmptySubsequences: false)
+            guard fields.count >= 3, let dot = fields[0].lastIndex(of: "."),
+                  let pid = pid_t(fields[0][fields[0].index(after: dot)...]),
+                  let bytesIn = UInt64(fields[1]), let bytesOut = UInt64(fields[2]) else { return nil }
+            return Row(pid: pid, name: String(fields[0][..<dot]), bytesIn: bytesIn, bytesOut: bytesOut)
+        }
+    }
+}
+
 /// Lista os processos e agrupa por app. Não é Sendable: use sempre na mesma thread.
 final class ProcessSampler {
     private struct Reading {
@@ -68,6 +114,52 @@ final class ProcessSampler {
         let bytes = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.stride))
         guard bytes > 0 else { return [] }
         return Array(pids.prefix(Int(bytes) / MemoryLayout<pid_t>.stride))
+    }
+
+    // MARK: - Rede por app
+
+    private var previousNet: [pid_t: (down: UInt64, up: UInt64)] = [:] // bytes de cada pid na leitura anterior
+    private var previousNetTime: UInt64 = 0
+
+    /// Esquece a leitura de rede anterior: a próxima chamada de `traffic` só serve de base.
+    func resetTraffic() {
+        previousNet = [:]
+        previousNetTime = 0
+    }
+
+    /// Velocidade de rede por app, em bytes/s, desde a leitura anterior. Devolve nil na primeira
+    /// leitura (ou depois de `resetTraffic`), quando ainda não há com o que comparar.
+    func traffic(from rows: [Nettop.Row]) -> [AppTraffic]? {
+        let now = DispatchTime.now().uptimeNanoseconds
+        let elapsed = previousNetTime > 0 ? Double(now - previousNetTime) / 1e9 : 0
+
+        var groups: [String: (name: String, path: String?, down: UInt64, up: UInt64)] = [:]
+        var current: [pid_t: (down: UInt64, up: UInt64)] = [:]
+        for row in rows {
+            current[row.pid] = (row.bytesIn, row.bytesOut)
+            guard let before = previousNet[row.pid] else { continue } // processo novo: entra na próxima
+            let down = row.bytesIn >= before.down ? row.bytesIn - before.down : 0
+            let up = row.bytesOut >= before.up ? row.bytesOut - before.up : 0
+            guard down + up > 0 else { continue }
+            var buffer = [CChar](repeating: 0, count: 4096)
+            let length = proc_pidpath(row.pid, &buffer, UInt32(buffer.count))
+            let path = length > 0 ? Self.string(from: buffer) : nil
+            var (key, name, bundle) = identity(path: path, pid: row.pid)
+            if path == nil { (key, name) = ("proc:" + row.name, row.name) } // já encerrou: nome do nettop
+            var group = groups[key] ?? (name, bundle, 0, 0)
+            group.down += down
+            group.up += up
+            groups[key] = group
+        }
+
+        let ready = elapsed > 0
+        previousNet = current
+        previousNetTime = now
+        guard ready else { return nil }
+        return groups.values.map {
+            AppTraffic(name: $0.name, bundlePath: $0.path,
+                       down: Double($0.down) / elapsed, up: Double($0.up) / elapsed)
+        }
     }
 
     private func read(_ pid: pid_t) -> Reading? {

@@ -35,7 +35,8 @@ Medido em 2026-12-09, Mac com chip Apple, macOS 27.2, 30 s por cenário.
 | App instalado (medidor, tudo animado, 2 s), aberto há 17 min | 10,64% | 34,7 | 25,7 MB |
 
 Custo das leituras, por chamada: CPU, GPU, memória e rede juntas 0,10 ms; lista de apps do menu
-0,75 ms (só com o menu aberto).
+0,75 ms (só com o menu aberto). A lista de rede por app roda o `nettop` a cada 2 s com o menu
+aberto: cerca de 15 ms por leitura, fora da thread principal.
 
 O que o perfil mostrou no pior cenário: cerca de 65% do tempo dos timers é o macOS atualizando o
 item da barra a cada quadro da animação; montar o texto e desenhar o medidor é a menor parte.

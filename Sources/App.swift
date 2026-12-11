@@ -32,6 +32,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var mainMenu: NSMenu?
     private var memoryAppItems: [NSMenuItem] = []
     private var cpuAppItems: [NSMenuItem] = []
+    private var netAppItems: [NSMenuItem] = []
+    private let netPlaceholder = NSMenuItem(title: "Medindo…", action: nil, keyEquivalent: "")
+    private var netReading = false // há um `nettop` em andamento
     private let cpuPlaceholder = NSMenuItem(title: "Medindo…", action: nil, keyEquivalent: "")
     private var iconCache: [String: NSImage] = [:]
     private static let topCount = 10
@@ -126,6 +129,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let cpuParent = NSMenuItem(title: "Apps que mais usam CPU", action: nil, keyEquivalent: "")
         cpuParent.submenu = buildTopMenu(items: &cpuAppItems, placeholder: cpuPlaceholder)
         menu.addItem(cpuParent)
+        let netParent = NSMenuItem(title: "Apps que mais usam rede", action: nil, keyEquivalent: "")
+        netParent.submenu = buildTopMenu(items: &netAppItems, placeholder: netPlaceholder)
+        menu.addItem(netParent)
         menu.addItem(.separator())
 
         let settingsItem = NSMenuItem(title: "Configurações", action: nil, keyEquivalent: "")
@@ -186,6 +192,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// diferença entre duas leituras). Depois atualiza a cada 2 s enquanto o menu ficar aberto.
     private func startTopSampling() {
         updateTopApps(processSampler.sample(), cpuReady: false)
+        processSampler.resetTraffic()
+        netPlaceholder.title = "Medindo…"
+        netPlaceholder.isHidden = false
+        for item in netAppItems { item.isHidden = true }
+        readTraffic()
         topTimer?.invalidate()
         let t = Timer(fireAt: Date().addingTimeInterval(1), interval: 2, target: self,
                       selector: #selector(topTick(_:)), userInfo: nil, repeats: true)
@@ -200,6 +211,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func topTick(_ timer: Timer) {
         updateTopApps(processSampler.sample(), cpuReady: true)
+        readTraffic()
+    }
+
+    /// O `nettop` roda fora da thread principal; o resultado volta para atualizar a lista.
+    private func readTraffic() {
+        guard !netReading else { return }
+        netReading = true
+        Task.detached {
+            let rows = Nettop.read()
+            await MainActor.run { [weak self] in
+                guard let self else { return }
+                self.netReading = false
+                guard self.menuIsOpen else { return }
+                self.updateNetApps(self.processSampler.traffic(from: rows))
+            }
+        }
+    }
+
+    private func updateNetApps(_ traffic: [AppTraffic]?) {
+        guard let traffic else { return } // primeira leitura: só serve de base
+        let busy = traffic.filter { $0.total >= 100 }.sorted { $0.total > $1.total }.prefix(Self.topCount)
+        netPlaceholder.title = "Nenhum app usando a rede"
+        netPlaceholder.isHidden = !busy.isEmpty
+        let rows = Array(busy)
+        for (i, item) in netAppItems.enumerated() {
+            guard i < rows.count else {
+                item.isHidden = true
+                continue
+            }
+            let app = rows[i]
+            setRow(item, name: app.name,
+                   value: "↓ \(speedText(app.down, padded: false))  ↑ \(speedText(app.up, padded: false))")
+            item.image = icon(for: app.bundlePath)
+            item.isHidden = false
+        }
     }
 
     private func updateTopApps(_ apps: [AppUsage], cpuReady: Bool) {
@@ -212,20 +258,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         fill(cpuAppItems, with: cpuReady ? Array(busy) : []) { "\(pct($0.cpu))%" }
     }
 
-    private func fill(_ items: [NSMenuItem], with apps: [AppUsage], value: (AppUsage) -> String) {
+    /// Título de uma linha das listas: nome à esquerda, valor alinhado à direita.
+    private func setRow(_ item: NSMenuItem, name: String, value: String, tabAt: CGFloat = 330) {
         let tabs = NSMutableParagraphStyle()
-        tabs.tabStops = [NSTextTab(textAlignment: .right, location: 250, options: [:])]
+        tabs.tabStops = [NSTextTab(textAlignment: .right, location: tabAt, options: [:])]
         let attributes: [NSAttributedString.Key: Any] = [
             .paragraphStyle: tabs, .font: NSFont.menuFont(ofSize: 0),
         ]
+        let shortName = name.count > 28 ? String(name.prefix(27)) + "…" : name
+        item.attributedTitle = NSAttributedString(string: "\(shortName)\t\(value)", attributes: attributes)
+    }
+
+    private func fill(_ items: [NSMenuItem], with apps: [AppUsage], value: (AppUsage) -> String) {
         for (i, item) in items.enumerated() {
             guard i < apps.count else {
                 item.isHidden = true
                 continue
             }
             let app = apps[i]
-            let name = app.name.count > 28 ? String(app.name.prefix(27)) + "…" : app.name
-            item.attributedTitle = NSAttributedString(string: "\(name)\t\(value(app))", attributes: attributes)
+            setRow(item, name: app.name, value: value(app), tabAt: 250)
             item.image = icon(for: app.bundlePath)
             item.isHidden = false
         }

@@ -58,7 +58,8 @@ Escolha o que aparece e como. De cima para baixo:
 
 ### Apps que mais consomem
 
-- **Apps que mais usam memória** e **Apps que mais usam CPU**: os 10 primeiros, com os processos auxiliares que ficam dentro do app somados a ele (os do Chrome, por exemplo, contam como Chrome).
+- **Apps que mais usam memória**, **Apps que mais usam CPU** e **Apps que mais usam rede**: os 10 primeiros, com os processos auxiliares que ficam dentro do app somados a ele (os do Chrome, por exemplo, contam como Chrome).
+- A rede mostra o download e o upload de cada app por segundo (`↓ 4 KB/s  ↑ 96 KB/s`) e esconde quem usa menos de 100 B/s. Vem do `nettop`, que já faz parte do macOS e não pede senha de administrador; a lista aparece cerca de 2 segundos depois de abrir o menu. Programas que abrem e fecham dentro de um intervalo de leitura (como um `curl` rápido) podem não aparecer.
 - A memória é a mesma da coluna "Memória" do Monitor de Atividade.
 - Só mede enquanto o menu está aberto, para não gastar nada no resto do tempo.
 - Clique num app para abrir o Monitor de Atividade.
@@ -107,7 +108,7 @@ Resumo num Mac com chip Apple:
 | Medidor, tudo animado, 2 s | 2 a 3% (era 10,9% na 1.5.0) | ~14 MB |
 
 - Na primeira vez que o menu abre, a memória sobe cerca de 12 MB e fica assim: é custo fixo do macOS ao desenhar menus.
-- Uma leitura de CPU, GPU, memória e rede custa cerca de 0,1 ms; a lista de apps, 0,75 ms, só com o menu aberto.
+- Uma leitura de CPU, GPU, memória e rede custa cerca de 0,1 ms; a lista de apps, 0,75 ms, e a leitura de rede por app (`nettop`), cerca de 15 ms fora da thread principal, só com o menu aberto.
 - Animação a 12 quadros por segundo, curta e só quando o valor muda de forma visível.
 - Para gastar o mínimo: estilo Texto, sem animações e intervalo maior.
 
