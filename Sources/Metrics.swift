@@ -13,6 +13,13 @@ struct SystemSnapshot {
     let netUp: Double        // bytes/s enviados
     let diskRead: Double     // bytes/s lidos de todos os discos (a soma que o macOS conta)
     let diskWrite: Double    // bytes/s gravados
+    let cores: [CoreLoad]    // uso de cada núcleo, na ordem do sistema (mesma leitura de `cpu`)
+}
+
+/// Uso de um núcleo de CPU.
+struct CoreLoad: Sendable {
+    let percent: Double        // 0...100
+    let isPerformance: Bool?   // true = desempenho, false = eficiência; nil se não der para saber
 }
 
 /// Pressão da memória: percentual (100 − kern.memorystatus_level) e nível oficial
@@ -30,7 +37,9 @@ final class MetricsSampler {
     private let host: mach_port_t = mach_host_self()
     private let pageSize: UInt64
     /// Ticks acumulados (ocupado, total) de todos os núcleos na amostra anterior.
-    private var previousTicks: (busy: UInt64, total: UInt64)
+    private var previousTicks: [(busy: UInt64, total: UInt64)] = []
+    /// Tipo de cada núcleo (índice = ordem do host_processor_info); vazio se desconhecido.
+    private lazy var coreKinds: [Bool] = Self.performanceLayout()
     /// Contadores (32 bits, dão a volta) por interface e instante da amostra anterior.
     private var previousNet: [String: (rx: UInt32, tx: UInt32)] = [:]
     private var previousNetDate = Date()
@@ -43,8 +52,7 @@ final class MetricsSampler {
         pageSize = host_page_size(host, &size) == KERN_SUCCESS && size > 0 ? UInt64(size) : 16_384
         // Primeira referência: ticks desde o boot. Assim a primeira chamada a
         // sample() já mede o intervalo desde o init (ou a média desde o boot).
-        previousTicks = (0, 0)
-        previousTicks = cpuTicks() ?? (0, 0)
+        previousTicks = cpuTicks() ?? []
         _ = netCounters() // baseline da rede
         previousNetDate = Date()
         previousDisk = diskCounters()
@@ -58,7 +66,8 @@ final class MetricsSampler {
     func sample() -> SystemSnapshot {
         let net = networkRate()
         let disk = diskRate()
-        return SystemSnapshot(cpu: cpuUsage(),
+        let cpu = cpuUsage()
+        return SystemSnapshot(cpu: cpu.total,
                        gpu: gpuUsage(),
                        ramUsed: ramUsed(),
                        ramTotal: ProcessInfo.processInfo.physicalMemory,
@@ -66,7 +75,8 @@ final class MetricsSampler {
                        netDown: net.down,
                        netUp: net.up,
                        diskRead: disk.read,
-                       diskWrite: disk.write)
+                       diskWrite: disk.write,
+                       cores: cpu.cores)
     }
 
     // MARK: - Disco
@@ -144,8 +154,8 @@ final class MetricsSampler {
 
     // MARK: - CPU
 
-    /// Soma os ticks de todos os núcleos: (user + system + nice, total incluindo idle).
-    private func cpuTicks() -> (busy: UInt64, total: UInt64)? {
+    /// Ticks de cada núcleo: (user + system + nice, total incluindo idle), na ordem do sistema.
+    private func cpuTicks() -> [(busy: UInt64, total: UInt64)]? {
         var cpuCount: natural_t = 0
         var info: processor_info_array_t?
         var infoCount: mach_msg_type_number_t = 0
@@ -157,7 +167,7 @@ final class MetricsSampler {
                           vm_size_t(infoCount) * vm_size_t(MemoryLayout<integer_t>.stride))
         }
 
-        var busy: UInt64 = 0, total: UInt64 = 0
+        var result: [(busy: UInt64, total: UInt64)] = []
         let stride = Int(CPU_STATE_MAX)
         for cpu in 0..<Int(cpuCount) {
             let base = cpu * stride
@@ -166,21 +176,48 @@ final class MetricsSampler {
             let sys  = UInt64(UInt32(bitPattern: info[base + Int(CPU_STATE_SYSTEM)]))
             let nice = UInt64(UInt32(bitPattern: info[base + Int(CPU_STATE_NICE)]))
             let idle = UInt64(UInt32(bitPattern: info[base + Int(CPU_STATE_IDLE)]))
-            busy += user + sys + nice
-            total += user + sys + nice + idle
+            result.append((user + sys + nice, user + sys + nice + idle))
         }
-        return (busy, total)
+        return result
     }
 
-    /// Percentual de CPU entre esta chamada e a anterior.
-    private func cpuUsage() -> Double {
-        guard let now = cpuTicks() else { return 0 }
-        defer { previousTicks = now }
+    /// Percentual de uma diferença de ticks, com o tratamento de overflow dos contadores.
+    private static func percent(now: (busy: UInt64, total: UInt64), before: (busy: UInt64, total: UInt64)) -> Double {
         // Se algum contador voltou a zero (overflow), usa os valores absolutos.
-        let busy = now.busy >= previousTicks.busy ? now.busy - previousTicks.busy : now.busy
-        let total = now.total > previousTicks.total ? now.total - previousTicks.total : now.total
+        let busy = now.busy >= before.busy ? now.busy - before.busy : now.busy
+        let total = now.total > before.total ? now.total - before.total : now.total
         guard total > 0 else { return 0 }
         return min(100, max(0, Double(busy) / Double(total) * 100))
+    }
+
+    /// Percentual de CPU (total e por núcleo) entre esta chamada e a anterior.
+    private func cpuUsage() -> (total: Double, cores: [CoreLoad]) {
+        guard let now = cpuTicks() else { return (0, []) }
+        defer { previousTicks = now }
+        let sum = now.reduce((busy: UInt64(0), total: UInt64(0))) { ($0.busy + $1.busy, $0.total + $1.total) }
+        let before = previousTicks.reduce((busy: UInt64(0), total: UInt64(0))) { ($0.busy + $1.busy, $0.total + $1.total) }
+        let total = Self.percent(now: sum, before: before)
+        let cores = now.enumerated().map { index, ticks in
+            CoreLoad(percent: index < previousTicks.count ? Self.percent(now: ticks, before: previousTicks[index]) : 0,
+                     isPerformance: coreKinds.count == now.count ? coreKinds[index] : nil)
+        }
+        return (total, cores)
+    }
+
+    /// Tipo de cada núcleo (true = desempenho) na ordem do host_processor_info. Suposição, conferida
+    /// no M4 (ioreg cluster-type): em Apple Silicon os núcleos de eficiência (hw.perflevel1) vêm
+    /// primeiro e os de desempenho (hw.perflevel0) depois. Só vale com exatamente 2 níveis e a soma
+    /// batendo com hw.logicalcpu; senão devolve [] (desconhecido, ex.: Mac Intel).
+    private static func performanceLayout() -> [Bool] {
+        func int(_ name: String) -> Int? {
+            var value: Int32 = 0
+            var size = MemoryLayout<Int32>.size
+            return sysctlbyname(name, &value, &size, nil, 0) == 0 ? Int(value) : nil
+        }
+        guard int("hw.nperflevels") == 2,
+              let perf = int("hw.perflevel0.logicalcpu"), let eff = int("hw.perflevel1.logicalcpu"),
+              perf > 0, eff > 0, perf + eff == int("hw.logicalcpu") else { return [] }
+        return Array(repeating: false, count: eff) + Array(repeating: true, count: perf)
     }
 
     // MARK: - RAM

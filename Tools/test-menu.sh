@@ -55,6 +55,9 @@ absent "$PT" 'Force quit|Show in Finder|Open Activity' "PT: ações sem texto em
 # Em Mac com bateria e sensores, as linhas aparecem; em Mac sem eles, somem (não é falha).
 if grep -q 'Bateria:' <<<"$PT"; then check "$PT" 'saúde [0-9]+%' "PT: saúde da bateria"; fi
 if grep -q 'Temperatura:' <<<"$PT"; then check "$PT" 'Temperatura: chip [0-9]+ °C \(máx\. [0-9]+ °C\)' "PT: temperatura do chip"; fi
+check "$PT" '^ +E [0-9 ]+ +· +P [0-9 ]+$' "PT: carga por núcleo (E e P)"
+if grep -q 'IP local:' <<<"$PT"; then check "$PT" 'IP local: [0-9a-f.:]+ \(' "PT: IP local"; check "$EN" 'Local IP: ' "EN: Local IP"; absent "$EN" 'IP local' "EN: sem IP local em português"; fi
+JSON=$("$BIN" --json 2>&1) && python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); assert len(d["cores"])>0 and "version" in d' <<<"$JSON" && echo "ok: --json válido" || { echo "FALHOU: --json"; FAIL=1; }
 # A lista reordena a cada 2 s com o menu aberto: a ação tem de seguir o app que estava na linha ao abrir.
 ROWS=$("$BIN" --test-rows 2>&1) || { echo "$ROWS"; FAIL=1; }
 echo "$ROWS" | sed 's/^/rows: /'

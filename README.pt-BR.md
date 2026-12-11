@@ -54,6 +54,9 @@ Escolha o que aparece e como. De cima para baixo:
 ### Menu com os detalhes
 
 - Clique no BarStats para ver CPU, GPU, memória usada em GB, pressão da memória com o nível, a rede em KB/s ou MB/s, o disco (leitura e gravação por segundo, com o espaço livre), a bateria (porcentagem, estado, tempo restante, saúde e ciclos) e as temperaturas (chip, SSD e bateria). As linhas de bateria e de temperatura somem em Mac que não as tem.
+- **CPU por núcleo**: uma linha abaixo de CPU com a carga de cada núcleo. **E** é eficiência e **P** é desempenho (chip Apple).
+- **IP local**: linha como `IP local: 192.168.0.29 (Wi-Fi)`, com o IPv4 ou, se não houver, o IPv6 global. É lido localmente, sem internet: o BarStats nunca consulta o IP público.
+- **Bluetooth**: a bateria de teclados, mouses e trackpads conectados que a expõem ao macOS pelo IOKit, sem pedir permissão de Bluetooth. A linha some se não houver nenhum. Limitação: dispositivos que só expõem a bateria por GATT (alguns teclados Logitech) e talvez AirPods não aparecem; ainda não conferido com Magic Mouse e Magic Keyboard.
 - Atalhos para as listas de apps, as configurações, **Abrir ao iniciar o Mac** e **Sair** (⌘Q).
 
 <p align="center"><img src="docs/screenshots/menu.png" width="845" alt="Menu do BarStats aberto, com os detalhes de CPU, GPU, memória, pressão e rede"></p>
@@ -108,6 +111,14 @@ Em **Configurações › Alertas** há quatro avisos por notificação do macOS,
 - Vêm da interface de sensores do chip Apple, que a Apple não documenta. Os nomes dos sensores mudam de um chip para outro e podem mudar com o macOS; num Mac em que nada for encontrado, as linhas simplesmente somem.
 - É **só leitura**: o BarStats nunca controla as ventoinhas nem escreve no hardware.
 - Uma leitura leva cerca de 5 ms (lê 8 dos ~47 sensores que o Mac expõe, porque cada um custa de 1 a 2 ms). Com `TEMP` na barra ou o alerta ligado, lê a cada 10 segundos, o que dá cerca de 0,05% de um núcleo.
+
+### Linha de comando
+
+`BarStats.app/Contents/MacOS/BarStats --json` imprime um JSON estável com a versão, CPU, núcleos, GPU, RAM, pressão, rede, disco, bateria e temperaturas. Não abre janela. Com `--json --apps`, traz também os 10 primeiros apps de CPU, memória, rede, disco e energia. Valores ausentes saem como `null`.
+
+```sh
+~/Applications/BarStats.app/Contents/MacOS/BarStats --json | jq .cpu
+```
 
 ## Privacidade
 
@@ -193,6 +204,9 @@ Sources/
 ├── AlertPolicy.swift  regras dos alertas (pressão, CPU contínua, espaço livre)
 ├── Notifier.swift     notificações do macOS
 ├── Sensors.swift      temperaturas do chip, SSD e bateria (só leitura)
+├── Addresses.swift    endereços locais (IP)
+├── Bluetooth.swift    baterias Bluetooth
+├── CLI.swift          modo --json
 └── Localization.swift busca de textos L("...")
 Resources/*.lproj      textos traduzidos
 Tools/                 geradores do ícone e do banner, script de medição, conferência dos textos, teste do menu
@@ -205,6 +219,7 @@ De onde vêm os números:
 - **Memória usada**: como o Monitor de Atividade, memória de apps + wired + comprimida (`host_statistics64`).
 - **Pressão**: `100 − kern.memorystatus_level`; a cor segue `kern.memorystatus_vm_pressure_level`.
 - **Bateria**: porcentagem, estado e tempo restante vêm do `IOPowerSources`; saúde (capacidade máxima atual sobre a de fábrica, o mesmo número dos Ajustes do Sistema), ciclos e watts vêm do `AppleSmartBattery`. Em Mac sem bateria as linhas somem.
+- **Bluetooth**: níveis de bateria que os dispositivos expõem ao macOS pelo IOKit; não precisa de permissão de Bluetooth.
 - **Energia por app**: `ri_energy_nj` do `proc_pid_rusage` (v6), em nanojoules; a diferença entre duas leituras dividida pelo tempo dá os watts.
 - **Disco**: bytes lidos e gravados do `IOBlockStorageDriver` (IOKit), somando os discos; por app, `ri_diskio_bytesread` e `ri_diskio_byteswritten` do `proc_pid_rusage`. O espaço livre é o `volumeAvailableCapacityForImportantUsage`, o mesmo "disponível" do Finder.
 - **Temperaturas**: `Product` e eventos de temperatura dos serviços HID de sensores (página de uso `0xff00`, uso 5); sensores `tdie` para o chip, `NAND` para o SSD e `gas gauge battery` para a bateria. Valores fora de 0 a 130 °C são descartados.

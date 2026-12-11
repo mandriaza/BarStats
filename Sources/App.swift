@@ -20,6 +20,11 @@ struct BarStatsApp {
             print(lines.joined(separator: "\n"))
             exit(lines.contains { $0.hasPrefix("FALHOU") } ? 1 : 0)
         }
+        // Métricas em JSON no terminal (`--json`, com `--apps` inclui os apps que mais usam recursos).
+        if CommandLine.arguments.contains("--json") {
+            CLI.printJSON(includeApps: CommandLine.arguments.contains("--apps"))
+            exit(0)
+        }
         app.delegate = delegate
         app.setActivationPolicy(.accessory) // sem ícone no Dock (reforça o LSUIElement)
         withExtendedLifetime(delegate) {
@@ -90,6 +95,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private static let tempInterval: TimeInterval = 10 // com a temperatura na barra ou com alerta ligado
     private let tempItem = NSMenuItem(title: L("Temperature: –"), action: nil, keyEquivalent: "")
     private let tempDetailItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private let coresItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private let addressItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private let bluetoothItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private var lastExtras: Date?
     private let showTempItem = NSMenuItem(title: L("Show chip temperature"), action: nil, keyEquivalent: "")
     private var diskAlertItems: [NSMenuItem] = []
     private var intervalItems: [NSMenuItem] = []
@@ -232,8 +241,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         mainMenu = menu
 
-        for item in [cpuItem, gpuItem, ramItem, pressureItem, netItem, diskItem, batteryItem, batteryDetailItem,
-                     tempItem, tempDetailItem] {
+        for item in [cpuItem, coresItem, gpuItem, ramItem, pressureItem, netItem, addressItem, diskItem,
+                     batteryItem, batteryDetailItem, tempItem, tempDetailItem, bluetoothItem] {
+            item.isHidden = item === coresItem || item === addressItem || item === bluetoothItem
             item.isEnabled = false
             menu.addItem(item)
         }
@@ -994,6 +1004,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Linhas de detalhe do menu. Só são atualizadas com o menu aberto (e ao abrir).
     private func updateMenuItems(_ s: SystemSnapshot) {
         cpuItem.title = "CPU: \(pct(s.cpu))%"
+        updateCores(s.cores)
+        updateExtraItems()
         gpuItem.title = s.gpu.map { "GPU: \(pct($0))%" } ?? L("GPU: unavailable")
         ramItem.title = L("Memory: %@ GB of %@ GB used", gb(s.ramUsed), gb(s.ramTotal))
         pressureItem.title = s.pressure.map { L("Memory pressure: %d%% (%@)", pct($0.percent), name(for: $0.level)) }
@@ -1043,6 +1055,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// Linhas da bateria: estado e, abaixo, saúde e ciclos. Escondidas em Mac sem bateria.
+    /// Uma linha com a carga de cada núcleo: E = eficiência, P = desempenho (só aparece em Apple Silicon).
+    private func updateCores(_ cores: [CoreLoad]) {
+        guard !cores.isEmpty else { coresItem.isHidden = true; return }
+        func list(_ group: [CoreLoad]) -> String { group.map { "\(pct($0.percent))" }.joined(separator: " ") }
+        let e = cores.filter { $0.isPerformance == false }, p = cores.filter { $0.isPerformance == true }
+        let text = (e.isEmpty && p.isEmpty) ? list(cores)
+            : [e.isEmpty ? nil : "E \(list(e))", p.isEmpty ? nil : "P \(list(p))"].compactMap { $0 }.joined(separator: "  ·  ")
+        coresItem.title = "     " + text
+        coresItem.isHidden = false
+    }
+
+    /// Endereço local e Bluetooth mudam devagar: relê no máximo a cada 10 s (custa cerca de 3 ms).
+    private func updateExtraItems() {
+        if let last = lastExtras, Date().timeIntervalSince(last) < 10 { return }
+        lastExtras = Date()
+        let addrs = AddressReader.read()
+        if let first = addrs.first, let ip = first.ipv4 ?? first.ipv6 {
+            addressItem.title = L("Local IP: %@", "\(ip) (\(first.name))")
+            addressItem.isHidden = false
+        } else {
+            addressItem.isHidden = true
+        }
+        let devices = BluetoothReader.read()
+        if devices.isEmpty {
+            bluetoothItem.isHidden = true
+        } else {
+            let text = devices.map { "\($0.name) \(BluetoothReader.formatPercent($0.percent))" }.joined(separator: " · ")
+            bluetoothItem.title = L("Bluetooth: %@", text)
+            bluetoothItem.isHidden = false
+        }
+    }
+
     private func updateBatteryItems() {
         guard let b = BatteryReader.read() else {
             batteryItem.isHidden = true
