@@ -98,3 +98,12 @@
 "Unsaved work in this app will be lost." = "Unsaved work in this app will be lost.";
 "Force Quit" = "Force Quit";
 "Cancel" = "Cancel";
+
+/* Histórico: resumo em frases */
+"CPU stayed above 80%% from %@ to %@, mostly because of %@." = "CPU stayed above 80%% from %@ to %@, mostly because of %@.";
+"CPU stayed above 80%% from %@ to %@." = "CPU stayed above 80%% from %@ to %@.";
+"Memory pressure was critical for %d min." = "Memory pressure was critical for %d min.";
+"The chip peaked at %d °C at %@." = "The chip peaked at %d °C at %@.";
+"Nothing unusual in this period." = "Nothing unusual in this period.";
+"Local IP: %@" = "Local IP: %@";
+"Bluetooth: %@" = "Bluetooth: %@";
