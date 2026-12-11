@@ -7,6 +7,7 @@ cd "$(dirname "$0")"
 APP="build/BarStats.app"
 BIN="$APP/Contents/MacOS/BarStats"
 
+Tools/check-strings.py >/dev/null || { Tools/check-strings.py; exit 1; } # toda tradução presente
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 
@@ -19,6 +20,7 @@ swiftc -O -parse-as-library -swift-version 6 \
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 mkdir -p "$APP/Contents/Resources"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+for lproj in Resources/*.lproj; do cp -R "$lproj" "$APP/Contents/Resources/"; done
 
 codesign --force -s - "$APP"
 

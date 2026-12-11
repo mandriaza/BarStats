@@ -6,7 +6,8 @@
 - **Feito:** v1.7.0 (2026-12-11): disco (linha com leitura/gravação por segundo e espaço livre; lista "Apps que mais usam disco", de atividade, não de espaço). Falta captura da lista no README.
 - **Feito:** v1.8.0 (2026-12-11): bateria (linha de estado + saúde e ciclos; some sem bateria) e lista "Apps que mais gastam energia" (watts da CPU por app). Testado só na tomada e com bateria cheia: os estados "carregando" e "na bateria" não foram vistos ao vivo. Faltam capturas de disco e energia no README.
 - **Feito:** v1.9.0 (2026-12-11): alertas configuráveis (CPU alta contínua e pouco espaço livre, além da pressão), em Configurações › Alertas; regras testadas isoladamente (12 casos). Alerta de rede fora do normal ficou de fora (exige medir apps o tempo todo).
-- **Próximo:** histórico (medir o custo antes), depois encerrar app pela lista.
+- **Feito:** v1.10.0 (2026-12-11): inglês e português (L("...") com chave em inglês, tabelas em `Resources/*.lproj`, `Tools/check-strings.py` no build). Capturas e banner ainda mostram a interface em português.
+- **Próximo (estratégia contra o Stats, plano em `~/.claude/plans/nosso-principal-concorrente-hoje-elegant-fairy.md`):** 1.11.0 notarização e DMG (precisa da conta Apple Developer do usuário); 1.12.0 sensores de temperatura (só leitura); 1.13.0 ações nos apps; 2.0.0 histórico (medir o custo antes); depois Atalhos/CLI, itens separados, Bluetooth, IP local, CPU por núcleo. Publicar comparação de desempenho com o Stats só com números medidos.
 
 ## Ideias para depois (decididas em 2026-12-11, em ordem)
 

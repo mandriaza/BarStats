@@ -1,0 +1,202 @@
+<p align="center"><a href="README.md">English</a> · <b>Português (Brasil)</b></p>
+
+<p align="center">
+  <img src="docs/banner.png" width="100%" alt="BarStats: CPU, GPU, memória e rede sempre à vista na barra de menus do macOS">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/macOS-14%2B-111?logo=apple&logoColor=white" alt="macOS 14 ou mais novo">
+  <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white" alt="Swift 6">
+  <img src="https://img.shields.io/badge/AppKit-nativo-0A84FF" alt="AppKit nativo">
+  <img src="https://img.shields.io/badge/Apple_Silicon-arm64-555" alt="Apple Silicon">
+  <a href="https://github.com/mandriaza/BarStats/releases/latest"><img src="https://img.shields.io/github/v/release/mandriaza/BarStats?label=vers%C3%A3o&color=34C759" alt="Versão mais recente"></a>
+</p>
+
+<p align="center">
+  <b>Saiba na hora o que o seu Mac está fazendo, sem abrir o Monitor de Atividade.</b><br>
+  Uso de CPU e GPU, pressão da memória e velocidade da rede direto na barra de menus, em texto ou em mini medidores com ponteiro.
+  Leve, nativo, em português e inglês e sem ícone no Dock.
+</p>
+
+---
+
+## Recursos
+
+### Tudo na barra de menus
+
+- **CPU**: uso total, média de todos os núcleos.
+- **GPU**: utilização da placa de vídeo, lida do sistema sem senha de administrador.
+- **PRES**: pressão da memória, nas mesmas cores do Monitor de Atividade: verde (normal), amarelo (aviso) e vermelho (crítica).
+- **Rede**: download e upload por segundo (`↓1,2M ↑340K`), somando Wi-Fi e Ethernet.
+- Atualiza a cada 1, 2 (padrão), 5 ou 10 segundos. Os números reservam espaço fixo, então a barra não muda de largura nem empurra os outros ícones.
+
+<p align="center"><img src="docs/screenshots/barra-texto.png" width="657" alt="Barra de menus no estilo Texto, em fundo escuro e claro"></p>
+
+### Estilo Medidor
+
+- Cada indicador vira um mini medidor com ponteiro, no mesmo desenho do ícone do app.
+- Desenho vetorial: fica nítido em qualquer tela, no tema claro ou escuro.
+- O ponteiro desliza até o novo valor e o número conta junto (14, 15, 16...). Dá para desligar as duas animações.
+
+<p align="center"><img src="docs/screenshots/barra-medidor.png" width="725" alt="Barra de menus no estilo Medidor, em fundo escuro e claro"></p>
+
+### Do seu jeito
+
+Escolha o que aparece e como. De cima para baixo:
+
+1. Sem rótulos: só os números.
+2. Medidor monocromático, com o arco da pressão na cor do nível (aqui, em aviso).
+3. Só os medidores, sem números nem rede, com espaçamento compacto.
+4. Pressão crítica em vermelho.
+
+<p align="center"><img src="docs/screenshots/barra-variacoes.png" width="725" alt="Variações da barra: sem rótulos, medidor monocromático, só medidores e pressão crítica"></p>
+
+### Menu com os detalhes
+
+- Clique no BarStats para ver CPU, GPU, memória usada em GB, pressão da memória com o nível, a rede em KB/s ou MB/s, o disco (leitura e gravação por segundo, com o espaço livre) e a bateria (porcentagem, estado, tempo restante, saúde e ciclos; some em Mac sem bateria).
+- Atalhos para as listas de apps, as configurações, **Abrir ao iniciar o Mac** e **Sair** (⌘Q).
+
+<p align="center"><img src="docs/screenshots/menu.png" width="845" alt="Menu do BarStats aberto, com os detalhes de CPU, GPU, memória, pressão e rede"></p>
+
+### Apps que mais consomem
+
+- **Apps que mais usam memória**, **Apps que mais usam CPU**, **Apps que mais usam rede**, **Apps que mais usam disco** e **Apps que mais gastam energia**: os 10 primeiros, com os processos auxiliares que ficam dentro do app somados a ele (os do Chrome, por exemplo, contam como Chrome).
+- A rede mostra o download e o upload de cada app por segundo (`↓ 4 KB/s  ↑ 96 KB/s`) e esconde quem usa menos de 100 B/s. Vem do `nettop`, que já faz parte do macOS e não pede senha de administrador; a lista aparece cerca de 2 segundos depois de abrir o menu. Programas que abrem e fecham dentro de um intervalo de leitura (como um `curl` rápido) podem não aparecer.
+- O disco mostra a **atividade** de cada app, a leitura e a gravação por segundo (`↓ 8 KB/s  ↑ 189 MB/s`), como a aba Disco do Monitor de Atividade; não é o espaço que o app ocupa. Esconde quem faz menos de 1 KB/s. Um programa que abre e fecha entre duas leituras pode não aparecer. O espaço livre aparece na linha **Disco** do topo do menu.
+- A energia mostra a potência da **CPU** de cada app em watts (`5,5 W`), a partir da energia que o macOS contabiliza por processo (`ri_energy_nj`); não inclui tela, GPU nem o resto do Mac, então é uma comparação entre apps, não o consumo total. Esconde quem gasta menos de 0,05 W.
+- A memória é a mesma da coluna "Memória" do Monitor de Atividade.
+- Só mede enquanto o menu está aberto, para não gastar nada no resto do tempo.
+- Clique num app para abrir o Monitor de Atividade.
+
+<table align="center">
+  <tr>
+    <td><img src="docs/screenshots/apps-memoria.png" width="332" alt="Lista dos apps que mais usam memória"></td>
+    <td><img src="docs/screenshots/apps-cpu.png" width="332" alt="Lista dos apps que mais usam CPU"></td>
+    <td><img src="docs/screenshots/apps-rede.png" width="332" alt="Lista dos apps que mais usam rede, com download e upload de cada um"></td>
+  </tr>
+</table>
+
+### Configurações
+
+Tudo fica no próprio menu e vale na hora:
+
+- Mostrar ou esconder CPU, GPU, pressão e rede (pelo menos um fica sempre ligado).
+- Colorir a pressão, mostrar rótulos, estilo (Texto ou Medidor), número no medidor, medidor colorido.
+- Animar ponteiro e animar números.
+- Intervalo de atualização e espaçamento (normal ou compacto).
+
+<p align="center"><img src="docs/screenshots/configuracoes.png" width="344" alt="Submenu de configurações"></p>
+
+### Alertas
+
+Em **Configurações › Alertas** há três avisos por notificação do macOS, todos desligados de início:
+
+- **Avisar quando a pressão ficar crítica:** avisa ao entrar em pressão crítica e repete no máximo a cada 10 minutos enquanto continuar assim; oscilar entre aviso e crítica não gera avisos repetidos.
+- **CPU alta por vários minutos:** escolha entre 70%, 80% ou 90% por 5 minutos, ou 90% por 10 minutos (média de todos os núcleos). A contagem só zera se o uso ficar abaixo do limite por mais de 30 segundos ou se o Mac dormir; depois de avisar, repete no máximo a cada 30 minutos.
+- **Pouco espaço livre no disco:** avisa quando restarem menos de 5, 10, 20 ou 50 GB (o "disponível" do Finder), conferindo uma vez por minuto, e repete no máximo a cada 6 horas.
+- **Testar notificação** confere na hora se as notificações estão liberadas.
+- Não há alerta de rede fora do normal: ele exigiria medir o tráfego de cada app o tempo todo, e o BarStats só mede com o menu aberto.
+
+> As capturas usam dados de demonstração.
+
+## Privacidade
+
+- Tudo é lido localmente, de contadores do próprio macOS. O app não acessa a internet nem envia nada.
+- A lista de apps só lê nomes e consumo dos processos do seu usuário, e só com o menu aberto.
+- Nenhuma permissão especial é necessária. As notificações só são pedidas se você ligar algum dos alertas.
+
+## Desempenho
+
+O BarStats foi medido em cada configuração (CPU média, despertares por segundo e memória) e otimizado na versão 1.5.1.
+Resumo num Mac com chip Apple:
+
+| Configuração | CPU | Memória |
+|---|---|---|
+| Texto, sem animar, 10 s | 0,10% | ~14 MB |
+| Texto, sem animar, 2 s | 0,43% | ~14 MB |
+| Medidor, tudo animado, 2 s | 2 a 3% (era 10,9% na 1.5.0) | ~14 MB |
+
+- Na primeira vez que o menu abre, a memória sobe cerca de 12 MB e fica assim: é custo fixo do macOS ao desenhar menus.
+- Uma leitura de CPU, GPU, memória e rede custa cerca de 0,1 ms; a lista de apps, 0,75 ms, e a leitura de rede por app (`nettop`), cerca de 15 ms fora da thread principal, só com o menu aberto.
+- Animação a 12 quadros por segundo, curta e só quando o valor muda de forma visível.
+- Para gastar o mínimo: estilo Texto, sem animações e intervalo maior.
+
+Tabelas completas, método e o que foi testado e descartado em [docs/desempenho.md](docs/desempenho.md).
+
+## Instalação
+
+<img src="docs/icon.png" width="96" align="right" alt="Ícone do BarStats">
+
+1. Baixe o `.zip` da [versão mais recente](https://github.com/mandriaza/BarStats/releases/latest) e descompacte.
+2. Arraste o **BarStats.app** para a pasta Aplicativos (ou `~/Applications`).
+3. O app é para Macs com **chip Apple** e **macOS 14 ou mais novo**.
+4. Como ele não é notarizado pela Apple, o macOS bloqueia a primeira abertura. Tente abrir uma vez e depois vá em
+   **Ajustes do Sistema › Privacidade e Segurança** e clique em **Abrir mesmo assim**.
+5. Na primeira execução o BarStats já liga **Abrir ao iniciar o Mac**; desmarque no menu se não quiser.
+
+Para mudar a posição na barra, segure **⌘ (Command)** e arraste o BarStats.
+
+### Desinstalar
+
+No menu do app, desmarque **Abrir ao iniciar o Mac** e clique em **Sair**. Depois apague o app e o LaunchAgent de reserva, se existir:
+
+```sh
+pkill -x BarStats || true
+rm -rf ~/Applications/BarStats.app   # ou /Applications/BarStats.app
+rm -f ~/Library/LaunchAgents/br.local.barstats.plist
+```
+
+## Compilar do código
+
+Precisa só das **Command Line Tools** (`xcode-select --install`), sem Xcode.
+
+```sh
+./install.sh   # compila, copia para ~/Applications/BarStats.app e abre
+./build.sh     # só compila: gera build/BarStats.app (assinado ad-hoc)
+```
+
+Para regerar o ícone e o banner, e medir o desempenho:
+
+```sh
+cat Tools/IconArt.swift Tools/make-icon.swift | swift - --preview docs/icon.png   # Resources/AppIcon.icns + prévia
+cat Tools/IconArt.swift Tools/make-banner.swift | swift -                         # docs/banner.png
+Tools/medir.sh                                                                    # CPU e memória por cenário
+```
+
+## Idiomas
+
+A interface segue o idioma do macOS: inglês e português do Brasil por enquanto. Os textos ficam em `Resources/<idioma>.lproj/Localizable.strings`, e a chave é o texto em inglês. Para adicionar um idioma, copie `Resources/en.lproj` para uma nova pasta `<idioma>.lproj`, traduza os valores, inclua o idioma em `CFBundleLocalizations` no `Resources/Info.plist` e rode `Tools/check-strings.py`, que confere se todos os textos estão presentes e se os valores (`%d`, `%@`) batem.
+
+## Como funciona
+
+Swift puro com AppKit, sem dependências. O item da barra é um `NSStatusItem` com texto e imagens desenhadas na hora; o app roda como acessório (`LSUIElement`), sem Dock.
+
+```
+Sources/
+├── App.swift          item da barra, menu, configurações, animação e início automático
+├── Metrics.swift      leituras de CPU, GPU, memória, pressão e rede
+├── TopApps.swift      consumo por app (processos somados ao .app de origem)
+├── Gauge.swift        desenho do mini medidor
+├── Settings.swift     opções guardadas no UserDefaults
+├── AlertPolicy.swift  regras dos alertas (pressão, CPU contínua, espaço livre)
+├── Notifier.swift     notificações do macOS
+└── Localization.swift busca de textos L("...")
+Resources/*.lproj      textos traduzidos
+Tools/                 geradores do ícone e do banner, script de medição, conferência dos textos
+```
+
+De onde vêm os números:
+
+- **CPU**: ticks de todos os núcleos (`host_processor_info`) entre duas leituras.
+- **GPU**: `Device Utilization %` das estatísticas do `IOAccelerator` (a maior, se houver mais de uma GPU).
+- **Memória usada**: como o Monitor de Atividade, memória de apps + wired + comprimida (`host_statistics64`).
+- **Pressão**: `100 − kern.memorystatus_level`; a cor segue `kern.memorystatus_vm_pressure_level`.
+- **Bateria**: porcentagem, estado e tempo restante vêm do `IOPowerSources`; saúde (capacidade máxima atual sobre a de fábrica, o mesmo número dos Ajustes do Sistema), ciclos e watts vêm do `AppleSmartBattery`. Em Mac sem bateria as linhas somem.
+- **Energia por app**: `ri_energy_nj` do `proc_pid_rusage` (v6), em nanojoules; a diferença entre duas leituras dividida pelo tempo dá os watts.
+- **Disco**: bytes lidos e gravados do `IOBlockStorageDriver` (IOKit), somando os discos; por app, `ri_diskio_bytesread` e `ri_diskio_byteswritten` do `proc_pid_rusage`. O espaço livre é o `volumeAvailableCapacityForImportantUsage`, o mesmo "disponível" do Finder.
+- **Rede**: bytes recebidos e enviados das interfaces físicas `en*`, sem loopback nem VPN, para não contar o mesmo tráfego duas vezes.
+- **Início automático**: `SMAppService.mainApp` (Ajustes do Sistema › Geral › Itens de Início); se o registro falhar, um LaunchAgent em `~/Library/LaunchAgents/br.local.barstats.plist`.
+
+## Roteiro
+
+- [ ] Animar o ponteiro com Core Animation, para o app não precisar acordar a cada quadro (experimento iniciado, veja [docs/desempenho.md](docs/desempenho.md)).

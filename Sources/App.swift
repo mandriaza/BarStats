@@ -35,37 +35,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var netAppItems: [NSMenuItem] = []
     private var diskAppItems: [NSMenuItem] = []
     private var energyAppItems: [NSMenuItem] = []
-    private let energyPlaceholder = NSMenuItem(title: "Medindo…", action: nil, keyEquivalent: "")
-    private let diskPlaceholder = NSMenuItem(title: "Medindo…", action: nil, keyEquivalent: "")
-    private let netPlaceholder = NSMenuItem(title: "Medindo…", action: nil, keyEquivalent: "")
+    private let energyPlaceholder = NSMenuItem(title: L("Measuring…"), action: nil, keyEquivalent: "")
+    private let diskPlaceholder = NSMenuItem(title: L("Measuring…"), action: nil, keyEquivalent: "")
+    private let netPlaceholder = NSMenuItem(title: L("Measuring…"), action: nil, keyEquivalent: "")
     private var netReading = false // há um `nettop` em andamento
-    private let cpuPlaceholder = NSMenuItem(title: "Medindo…", action: nil, keyEquivalent: "")
+    private let cpuPlaceholder = NSMenuItem(title: L("Measuring…"), action: nil, keyEquivalent: "")
     private var iconCache: [String: NSImage] = [:]
     private static let topCount = 10
 
     private let cpuItem = NSMenuItem(title: "CPU: –", action: nil, keyEquivalent: "")
     private let gpuItem = NSMenuItem(title: "GPU: –", action: nil, keyEquivalent: "")
-    private let ramItem = NSMenuItem(title: "Memória: –", action: nil, keyEquivalent: "")
-    private let pressureItem = NSMenuItem(title: "Pressão da memória: –", action: nil, keyEquivalent: "")
-    private let netItem = NSMenuItem(title: "Rede: –", action: nil, keyEquivalent: "")
-    private let diskItem = NSMenuItem(title: "Disco: –", action: nil, keyEquivalent: "")
-    private let batteryItem = NSMenuItem(title: "Bateria: –", action: nil, keyEquivalent: "")
+    private let ramItem = NSMenuItem(title: L("Memory: –"), action: nil, keyEquivalent: "")
+    private let pressureItem = NSMenuItem(title: L("Memory pressure: –"), action: nil, keyEquivalent: "")
+    private let netItem = NSMenuItem(title: L("Network: –"), action: nil, keyEquivalent: "")
+    private let diskItem = NSMenuItem(title: L("Disk: –"), action: nil, keyEquivalent: "")
+    private let batteryItem = NSMenuItem(title: L("Battery: –"), action: nil, keyEquivalent: "")
     private let batteryDetailItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
-    private let loginItem = NSMenuItem(title: "Abrir ao iniciar o Mac", action: nil, keyEquivalent: "")
+    private let loginItem = NSMenuItem(title: L("Open at login"), action: nil, keyEquivalent: "")
 
-    private let showCPUItem = NSMenuItem(title: "Mostrar CPU", action: nil, keyEquivalent: "")
-    private let showGPUItem = NSMenuItem(title: "Mostrar GPU", action: nil, keyEquivalent: "")
-    private let showPressureItem = NSMenuItem(title: "Mostrar pressão da memória", action: nil, keyEquivalent: "")
-    private let showNetworkItem = NSMenuItem(title: "Mostrar rede (download e upload)", action: nil, keyEquivalent: "")
-    private let showLabelsItem = NSMenuItem(title: "Mostrar rótulos (CPU, GPU, PRES)", action: nil, keyEquivalent: "")
-    private let colorItem = NSMenuItem(title: "Colorir a pressão", action: nil, keyEquivalent: "")
-    private let gaugeNumberItem = NSMenuItem(title: "Mostrar número no medidor", action: nil, keyEquivalent: "")
-    private let gaugeColorItem = NSMenuItem(title: "Medidor colorido", action: nil, keyEquivalent: "")
-    private let animateItem = NSMenuItem(title: "Animar números", action: nil, keyEquivalent: "")
-    private let animatePointerItem = NSMenuItem(title: "Animar ponteiro", action: nil, keyEquivalent: "")
+    private let showCPUItem = NSMenuItem(title: L("Show CPU"), action: nil, keyEquivalent: "")
+    private let showGPUItem = NSMenuItem(title: L("Show GPU"), action: nil, keyEquivalent: "")
+    private let showPressureItem = NSMenuItem(title: L("Show memory pressure"), action: nil, keyEquivalent: "")
+    private let showNetworkItem = NSMenuItem(title: L("Show network (download and upload)"), action: nil, keyEquivalent: "")
+    private let showLabelsItem = NSMenuItem(title: L("Show labels (CPU, GPU, PRESS)"), action: nil, keyEquivalent: "")
+    private let colorItem = NSMenuItem(title: L("Color the pressure"), action: nil, keyEquivalent: "")
+    private let gaugeNumberItem = NSMenuItem(title: L("Show number on the gauge"), action: nil, keyEquivalent: "")
+    private let gaugeColorItem = NSMenuItem(title: L("Colored gauge"), action: nil, keyEquivalent: "")
+    private let animateItem = NSMenuItem(title: L("Animate numbers"), action: nil, keyEquivalent: "")
+    private let animatePointerItem = NSMenuItem(title: L("Animate pointer"), action: nil, keyEquivalent: "")
     private var styleItems: [NSMenuItem] = []
-    private let alertItem = NSMenuItem(title: "Avisar quando a pressão ficar crítica", action: nil, keyEquivalent: "")
-    private let testNotificationItem = NSMenuItem(title: "Testar notificação", action: nil, keyEquivalent: "")
+    private let alertItem = NSMenuItem(title: L("Notify when memory pressure is critical"), action: nil, keyEquivalent: "")
+    private let testNotificationItem = NSMenuItem(title: L("Test notification"), action: nil, keyEquivalent: "")
     private var alertPolicy = AlertPolicy()
     private var cpuPolicy = SustainedAlertPolicy(threshold: 90, duration: 300)
     private var diskPolicy = LowSpaceAlertPolicy(limitBytes: 0)
@@ -96,7 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// na fonte da barra, e a troca de unidade (340K → 1,2M) deslocava o item.
     private let netFont = NSFont.monospacedSystemFont(
         ofSize: NSFont.menuBarFont(ofSize: 0).pointSize, weight: .regular)
-    private let ptBR = Locale(identifier: "pt_BR")
+    private let numberLocale = Locale.autoupdatingCurrent
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Na primeira execução, já ativa "Abrir ao iniciar o Mac" (dá para desligar no menu).
@@ -142,24 +142,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(.separator())
 
-        let memoryParent = NSMenuItem(title: "Apps que mais usam memória", action: nil, keyEquivalent: "")
+        let memoryParent = NSMenuItem(title: L("Top apps by memory"), action: nil, keyEquivalent: "")
         memoryParent.submenu = buildTopMenu(items: &memoryAppItems, placeholder: nil)
         menu.addItem(memoryParent)
-        let cpuParent = NSMenuItem(title: "Apps que mais usam CPU", action: nil, keyEquivalent: "")
+        let cpuParent = NSMenuItem(title: L("Top apps by CPU"), action: nil, keyEquivalent: "")
         cpuParent.submenu = buildTopMenu(items: &cpuAppItems, placeholder: cpuPlaceholder)
         menu.addItem(cpuParent)
-        let netParent = NSMenuItem(title: "Apps que mais usam rede", action: nil, keyEquivalent: "")
+        let netParent = NSMenuItem(title: L("Top apps by network"), action: nil, keyEquivalent: "")
         netParent.submenu = buildTopMenu(items: &netAppItems, placeholder: netPlaceholder)
         menu.addItem(netParent)
-        let diskParent = NSMenuItem(title: "Apps que mais usam disco", action: nil, keyEquivalent: "")
+        let diskParent = NSMenuItem(title: L("Top apps by disk"), action: nil, keyEquivalent: "")
         diskParent.submenu = buildTopMenu(items: &diskAppItems, placeholder: diskPlaceholder)
         menu.addItem(diskParent)
-        let energyParent = NSMenuItem(title: "Apps que mais gastam energia", action: nil, keyEquivalent: "")
+        let energyParent = NSMenuItem(title: L("Top apps by energy use"), action: nil, keyEquivalent: "")
         energyParent.submenu = buildTopMenu(items: &energyAppItems, placeholder: energyPlaceholder)
         menu.addItem(energyParent)
         menu.addItem(.separator())
 
-        let settingsItem = NSMenuItem(title: "Configurações", action: nil, keyEquivalent: "")
+        let settingsItem = NSMenuItem(title: L("Settings"), action: nil, keyEquivalent: "")
         settingsItem.submenu = buildSettingsMenu()
         menu.addItem(settingsItem)
 
@@ -168,7 +168,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(loginItem)
 
         menu.addItem(.separator())
-        let quit = NSMenuItem(title: "Sair", action: #selector(NSApplication.terminate(_:)),
+        let quit = NSMenuItem(title: L("Quit"), action: #selector(NSApplication.terminate(_:)),
                               keyEquivalent: "q")
         quit.keyEquivalentModifierMask = [.command]
         menu.addItem(quit)
@@ -218,7 +218,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func startTopSampling() {
         updateTopApps(processSampler.sample(), cpuReady: false)
         processSampler.resetTraffic()
-        netPlaceholder.title = "Medindo…"
+        netPlaceholder.title = L("Measuring…")
         netPlaceholder.isHidden = false
         for item in netAppItems { item.isHidden = true }
         readTraffic()
@@ -257,7 +257,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func updateNetApps(_ traffic: [AppTraffic]?) {
         guard let traffic else { return } // primeira leitura: só serve de base
         let busy = traffic.filter { $0.total >= 100 }.sorted { $0.total > $1.total }.prefix(Self.topCount)
-        netPlaceholder.title = "Nenhum app usando a rede"
+        netPlaceholder.title = L("No app using the network")
         netPlaceholder.isHidden = !busy.isEmpty
         let rows = Array(busy)
         for (i, item) in netAppItems.enumerated() {
@@ -278,17 +278,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         fill(memoryAppItems, with: Array(byMemory)) { memoryText($0.memory) }
 
         let busy = apps.filter { $0.cpu >= 0.1 }.sorted { $0.cpu > $1.cpu }.prefix(Self.topCount)
-        cpuPlaceholder.title = cpuReady ? "Nenhum app com uso relevante" : "Medindo…"
+        cpuPlaceholder.title = cpuReady ? L("No app with relevant usage") : L("Measuring…")
         cpuPlaceholder.isHidden = cpuReady && !busy.isEmpty
         fill(cpuAppItems, with: cpuReady ? Array(busy) : []) { "\(pct($0.cpu))%" }
 
         let hungry = apps.filter { $0.watts >= 0.05 }.sorted { $0.watts > $1.watts }.prefix(Self.topCount)
-        energyPlaceholder.title = cpuReady ? "Nenhum app gastando energia" : "Medindo…"
+        energyPlaceholder.title = cpuReady ? L("No app using energy") : L("Measuring…")
         energyPlaceholder.isHidden = cpuReady && !hungry.isEmpty
         fill(energyAppItems, with: cpuReady ? Array(hungry) : []) { wattsText($0.watts) }
 
         let active = apps.filter { $0.disk >= 1_000 }.sorted { $0.disk > $1.disk }.prefix(Self.topCount)
-        diskPlaceholder.title = cpuReady ? "Nenhum app usando o disco" : "Medindo…"
+        diskPlaceholder.title = cpuReady ? L("No app using the disk") : L("Measuring…")
         diskPlaceholder.isHidden = cpuReady && !active.isEmpty
         fill(diskAppItems, with: cpuReady ? Array(active) : []) {
             "↓ \(speedText($0.diskRead, padded: false))  ↑ \(speedText($0.diskWrite, padded: false))"
@@ -349,7 +349,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             try InicioAutomatico.setEnabled(enable)
         } catch {
             let alert = NSAlert()
-            alert.messageText = "Não foi possível alterar \"Abrir ao iniciar o Mac\""
+            alert.messageText = L("Could not change “Open at login”")
             alert.informativeText = error.localizedDescription
             NSApp.activate()
             alert.runModal()
@@ -370,11 +370,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(.separator())
 
-        let styleParent = NSMenuItem(title: "Estilo", action: nil, keyEquivalent: "")
+        let styleParent = NSMenuItem(title: L("Style"), action: nil, keyEquivalent: "")
         let styleMenu = NSMenu()
         styleMenu.autoenablesItems = false
         for option in BarStyle.allCases {
-            let item = NSMenuItem(title: option == .gauge ? "Medidor" : "Texto (só números)",
+            let item = NSMenuItem(title: option == .gauge ? L("Gauge") : L("Text (numbers only)"),
                                   action: #selector(chooseStyle(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = option.rawValue
@@ -390,11 +390,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(.separator())
 
-        let intervalParent = NSMenuItem(title: "Intervalo de atualização", action: nil, keyEquivalent: "")
+        let intervalParent = NSMenuItem(title: L("Update interval"), action: nil, keyEquivalent: "")
         let intervalMenu = NSMenu()
         intervalMenu.autoenablesItems = false
         for seconds in Settings.intervals {
-            let item = NSMenuItem(title: seconds == 1 ? "1 segundo" : "\(Int(seconds)) segundos",
+            let item = NSMenuItem(title: seconds == 1 ? L("1 second") : L("%d seconds", Int(seconds)),
                                   action: #selector(chooseInterval(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = seconds
@@ -404,11 +404,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         intervalParent.submenu = intervalMenu
         menu.addItem(intervalParent)
 
-        let spacingParent = NSMenuItem(title: "Espaçamento", action: nil, keyEquivalent: "")
+        let spacingParent = NSMenuItem(title: L("Spacing"), action: nil, keyEquivalent: "")
         let spacingMenu = NSMenu()
         spacingMenu.autoenablesItems = false
         for option in Spacing.allCases {
-            let item = NSMenuItem(title: option == .compact ? "Compacto" : "Normal",
+            let item = NSMenuItem(title: option == .compact ? L("Compact") : L("Normal"),
                                   action: #selector(chooseSpacing(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = option.rawValue
@@ -419,7 +419,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(spacingParent)
         menu.addItem(.separator())
 
-        let alertsParent = NSMenuItem(title: "Alertas", action: nil, keyEquivalent: "")
+        let alertsParent = NSMenuItem(title: L("Alerts"), action: nil, keyEquivalent: "")
         alertsParent.submenu = buildAlertsMenu()
         menu.addItem(alertsParent)
 
@@ -434,10 +434,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         alertItem.action = #selector(toggleAlert(_:))
         menu.addItem(alertItem)
 
-        let cpuParent = NSMenuItem(title: "CPU alta por vários minutos", action: nil, keyEquivalent: "")
+        let cpuParent = NSMenuItem(title: L("High CPU for several minutes"), action: nil, keyEquivalent: "")
         let cpuMenu = NSMenu()
         cpuMenu.autoenablesItems = false
-        let cpuTitles = ["Desligado"] + Settings.cpuAlertOptions.map { "A partir de \(Int($0.percent))% por \($0.minutes) min" }
+        let cpuTitles = [L("Off")] + Settings.cpuAlertOptions.map { L("From %d%% for %d min", Int($0.percent), $0.minutes) }
         for (i, title) in cpuTitles.enumerated() {
             let item = NSMenuItem(title: title, action: #selector(chooseCPUAlert(_:)), keyEquivalent: "")
             item.target = self
@@ -448,10 +448,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         cpuParent.submenu = cpuMenu
         menu.addItem(cpuParent)
 
-        let diskParent = NSMenuItem(title: "Pouco espaço livre no disco", action: nil, keyEquivalent: "")
+        let diskParent = NSMenuItem(title: L("Low free disk space"), action: nil, keyEquivalent: "")
         let diskMenu = NSMenu()
         diskMenu.autoenablesItems = false
-        let diskTitles = ["Desligado"] + Settings.diskAlertOptions.map { "Menos de \($0) GB livres" }
+        let diskTitles = [L("Off")] + Settings.diskAlertOptions.map { L("Less than %d GB free", $0) }
         for (i, title) in diskTitles.enumerated() {
             let item = NSMenuItem(title: title, action: #selector(chooseDiskAlert(_:)), keyEquivalent: "")
             item.target = self
@@ -595,8 +595,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let o = Settings.cpuAlertOptions[option - 1]
         Task { @MainActor in
             await Notifier.send(
-                title: "CPU alta há \(o.minutes) minutos",
-                body: "O uso está em \(pct(cpu))%. Abra o menu do BarStats para ver quais apps mais usam CPU.")
+                title: L("High CPU for %d minutes", o.minutes),
+                body: L("Usage is at %d%%. Open the BarStats menu to see which apps use the most CPU.", pct(cpu)))
         }
     }
 
@@ -614,24 +614,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let text = "\(self.gb(UInt64(free))) GB"
         Task { @MainActor in
             await Notifier.send(
-                title: "Pouco espaço livre no disco",
-                body: "Restam \(text) livres. Libere espaço para o Mac não ficar lento.")
+                title: L("Low free disk space"),
+                body: L("%@ left. Free up space so your Mac does not slow down.", text))
         }
     }
 
     @objc private func testNotification(_ sender: NSMenuItem) {
         Task { @MainActor in
             let ok = await Notifier.send(
-                title: "BarStats: teste",
-                body: "Assim você será avisado quando um dos alertas ligados disparar.")
+                title: L("BarStats: test"),
+                body: L("This is how you will be notified when one of the alerts you turned on fires."))
             if !ok { showNotificationsDisabledAlert() }
         }
     }
 
     private func showNotificationsDisabledAlert() {
         let alert = NSAlert()
-        alert.messageText = "As notificações do BarStats estão desativadas"
-        alert.informativeText = "Ative em Ajustes do Sistema › Notificações › BarStats."
+        alert.messageText = L("BarStats notifications are turned off")
+        alert.informativeText = L("Turn them on in System Settings › Notifications › BarStats.")
         NSApp.activate()
         alert.runModal()
     }
@@ -642,8 +642,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let percent = pct(pressure.percent)
         Task { @MainActor in
             await Notifier.send(
-                title: "Pressão da memória crítica",
-                body: "A pressão está em \(percent)%. Feche apps pesados para evitar lentidão.")
+                title: L("Critical memory pressure"),
+                body: L("Pressure is at %d%%. Close heavy apps to avoid slowdowns.", percent))
         }
     }
 
@@ -760,26 +760,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Linhas de detalhe do menu. Só são atualizadas com o menu aberto (e ao abrir).
     private func updateMenuItems(_ s: SystemSnapshot) {
         cpuItem.title = "CPU: \(pct(s.cpu))%"
-        gpuItem.title = s.gpu.map { "GPU: \(pct($0))%" } ?? "GPU: indisponível"
-        ramItem.title = "Memória: \(gb(s.ramUsed)) GB de \(gb(s.ramTotal)) GB usados"
-        pressureItem.title = s.pressure.map { "Pressão da memória: \(pct($0.percent))% (\(name(for: $0.level)))" }
-            ?? "Pressão da memória: indisponível"
+        gpuItem.title = s.gpu.map { "GPU: \(pct($0))%" } ?? L("GPU: unavailable")
+        ramItem.title = L("Memory: %@ GB of %@ GB used", gb(s.ramUsed), gb(s.ramTotal))
+        pressureItem.title = s.pressure.map { L("Memory pressure: %d%% (%@)", pct($0.percent), name(for: $0.level)) }
+            ?? L("Memory pressure: unavailable")
         updateBatteryItems()
-        diskItem.title = "Disco: ↓ \(speedText(s.diskRead, padded: false))  ↑ \(speedText(s.diskWrite, padded: false))"
+        diskItem.title = L("Disk: ↓ %@  ↑ %@", speedText(s.diskRead, padded: false), speedText(s.diskWrite, padded: false))
             + freeDiskText()
-        netItem.title = "Rede: ↓ \(speedText(s.netDown, padded: false))  ↑ \(speedText(s.netUp, padded: false))"
+        netItem.title = L("Network: ↓ %@  ↑ %@", speedText(s.netDown, padded: false), speedText(s.netUp, padded: false))
     }
 
     /// Velocidade curta (`0B`, `340K`, `1,2M`). Com `padded`, reserva 4 colunas com espaço comum,
     /// que na fonte monoespaçada da rede tem a mesma largura dos outros caracteres: a barra não muda
     /// de largura em nenhuma troca de unidade.
     private func wattsText(_ w: Double) -> String {
-        String(format: w < 10 ? "%.1f W" : "%.0f W", locale: ptBR, w)
+        String(format: w < 10 ? "%.1f W" : "%.0f W", locale: numberLocale, w)
     }
 
     private func durationText(_ seconds: Int) -> String {
         let minutes = max(1, seconds / 60)
-        return minutes >= 60 ? "\(minutes / 60) h \(String(format: "%02d", minutes % 60)) min" : "\(minutes) min"
+        return minutes >= 60 ? L("%d h %02d min", minutes / 60, minutes % 60) : L("%d min", minutes)
     }
 
     /// Linhas da bateria: estado e, abaixo, saúde e ciclos. Escondidas em Mac sem bateria.
@@ -791,19 +791,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         var parts = ["\(b.percent)%"]
         if b.isCharging {
-            parts.append(b.secondsRemaining.map { "carregando, \(durationText($0)) para encher" } ?? "carregando")
+            parts.append(b.secondsRemaining.map { L("charging, %@ to full", durationText($0)) } ?? L("charging"))
         } else if b.onACPower {
-            parts.append("na tomada")
+            parts.append(L("plugged in"))
         } else {
-            parts.append(b.secondsRemaining.map { "\(durationText($0)) restantes" } ?? "calculando o tempo restante")
+            parts.append(b.secondsRemaining.map { L("%@ remaining", durationText($0)) } ?? L("calculating time remaining"))
         }
         if let w = b.watts, b.isCharging || !b.onACPower { parts.append(wattsText(w)) }
-        batteryItem.title = "Bateria: " + parts.joined(separator: " · ")
+        batteryItem.title = L("Battery: %@", parts.joined(separator: " · "))
         batteryItem.isHidden = false
 
         var detail: [String] = []
-        if let h = b.health { detail.append("saúde \(h)%") }
-        if let c = b.cycles { detail.append("\(c) ciclos") }
+        if let h = b.health { detail.append(L("health %d%%", h)) }
+        if let c = b.cycles { detail.append(L("%d cycles", c)) }
         batteryDetailItem.title = "     " + detail.joined(separator: " · ")
         batteryDetailItem.isHidden = detail.isEmpty
     }
@@ -813,7 +813,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let keys: Set<URLResourceKey> = [.volumeAvailableCapacityForImportantUsageKey]
         guard let free = try? URL(fileURLWithPath: "/").resourceValues(forKeys: keys)
             .volumeAvailableCapacityForImportantUsage, free > 0 else { return "" }
-        return " · \(gb(UInt64(free))) GB livres"
+        return L(" · %@ GB free", gb(UInt64(free)))
     }
 
     private func speedText(_ bytesPerSecond: Double, padded: Bool = true) -> String {
@@ -822,9 +822,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         switch v {
         case ..<1_000: text = "\(Int(v))B"
         case ..<999_500: text = "\(Int((v / 1_000).rounded()))K"
-        case ..<9_950_000: text = String(format: "%.1fM", locale: ptBR, v / 1_000_000)
+        case ..<9_950_000: text = String(format: "%.1fM", locale: numberLocale, v / 1_000_000)
         case ..<999_500_000: text = "\(Int((v / 1_000_000).rounded()))M"
-        default: text = String(format: "%.1fG", locale: ptBR, v / 1_000_000_000)
+        default: text = String(format: "%.1fG", locale: numberLocale, v / 1_000_000_000)
         }
         guard padded else { return text.replacingOccurrences(of: "B", with: " B/s")
             .replacingOccurrences(of: "K", with: " KB/s").replacingOccurrences(of: "M", with: " MB/s")
@@ -855,10 +855,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             key += "\(label)|\(settings.showLabels)|\(number)|\(level.map { "\($0)" } ?? "")|"
 
             guard settings.style == .gauge else {
-                return NSAttributedString(string: settings.showLabels ? "\(label) \(number)" : number, attributes: attrs)
+                return NSAttributedString(string: settings.showLabels ? "\(L(label)) \(number)" : number, attributes: attrs)
             }
 
-            let result = NSMutableAttributedString(string: settings.showLabels ? "\(label) " : "", attributes: [.font: barFont])
+            let result = NSMutableAttributedString(string: settings.showLabels ? "\(L(label)) " : "", attributes: [.font: barFont])
             let height = (barFont.capHeight + 6).rounded()
             let attachment = NSTextAttachment()
             // Ponteiro em passos de 1°: abaixo disso a mudança não aparece na tela.
@@ -909,9 +909,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func name(for level: MemoryPressure.Level) -> String {
         switch level {
-        case .normal: "normal"
-        case .warning: "aviso"
-        case .critical: "crítica"
+        case .normal: L("normal")
+        case .warning: L("warning")
+        case .critical: L("critical")
         }
     }
 
@@ -927,7 +927,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func gb(_ bytes: UInt64) -> String {
-        String(format: "%.1f", locale: ptBR, Double(bytes) / 1_073_741_824)
+        String(format: "%.1f", locale: numberLocale, Double(bytes) / 1_073_741_824)
     }
 }
 
