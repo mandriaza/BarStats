@@ -55,7 +55,7 @@ Choose what shows up and how. From top to bottom:
 
 ### Menu with the details
 
-- Click BarStats to see CPU, GPU, memory used in GB, memory pressure with its level, network in KB/s or MB/s, disk (read and write per second, with free space) and battery (percentage, state, time remaining, health and cycles; hidden on a Mac without a battery).
+- Click BarStats to see CPU, GPU, memory used in GB, memory pressure with its level, network in KB/s or MB/s, disk (read and write per second, with free space), battery (percentage, state, time remaining, health and cycles) and temperatures (chip, SSD and battery). The battery and temperature lines are hidden on a Mac that does not have them.
 - Shortcuts to the app lists, the settings, **Open at login** and **Quit** (⌘Q).
 
 <p align="center"><img src="docs/screenshots/menu.png" width="845" alt="BarStats menu open, showing CPU, GPU, memory, pressure and network details"></p>
@@ -83,6 +83,7 @@ Choose what shows up and how. From top to bottom:
 Everything lives in the menu itself and takes effect right away:
 
 - Show or hide CPU, GPU, pressure and network (at least one always stays on).
+- **Show chip temperature** puts `TEMP 45°` in the menu bar (off by default; see below).
 - Color the pressure, show labels, style (Text or Gauge), number on the gauge, colored gauge.
 - Animate the needle and animate numbers.
 - Update interval and spacing (normal or compact).
@@ -91,15 +92,23 @@ Everything lives in the menu itself and takes effect right away:
 
 ### Alerts
 
-Under **Settings › Alerts** there are three macOS notifications, all off by default:
+Under **Settings › Alerts** there are four macOS notifications, all off by default:
 
 - **Notify when memory pressure is critical:** notifies when pressure turns critical and repeats at most every 10 minutes while it stays that way; swinging between warning and critical does not cause repeated alerts.
 - **High CPU for several minutes:** choose 70%, 80% or 90% for 5 minutes, or 90% for 10 minutes (average over all cores). The count only resets if usage stays below the limit for more than 30 seconds or the Mac sleeps; after notifying, it repeats at most every 30 minutes.
+- **Hot chip:** notifies when the hottest chip sensor stays at 85 °C or 90 °C for 3 minutes, or at 95 °C for 1 minute. macOS starts slowing the chip down near 100 °C. It reads the sensors every 10 seconds and repeats at most every 30 minutes.
 - **Low free disk space:** notifies when less than 5, 10, 20 or 50 GB is left (Finder's "available"), checked once a minute, and repeats at most every 6 hours.
 - **Test notification** checks right away that notifications are allowed.
 - There is no "unusual network" alert: it would need to measure every app's traffic all the time, and BarStats only measures with the menu open.
 
 > The screenshots use demo data.
+
+### Temperatures
+
+- The menu shows the chip temperature (average of a sample of the chip's sensors, plus the hottest one), the SSD and the battery. It reads them when the menu opens.
+- They come from the sensor interface of the Apple silicon chip, which Apple does not document. Sensor names change between chips and may change with macOS, so on a Mac where nothing is found the lines simply disappear.
+- It is **read-only**: BarStats never controls the fans or writes to the hardware.
+- A reading takes about 5 ms (it reads 8 sensors out of the ~47 the Mac exposes, because each one costs 1 to 2 ms). With `TEMP` in the bar or the alert on, it reads every 10 seconds, which is about 0.05% of one core.
 
 ## Privacy
 
@@ -119,7 +128,7 @@ Summary on an Apple silicon Mac:
 | Gauge, everything animated, 2 s | 2 to 3% (was 10.9% in 1.5.0) | ~14 MB |
 
 - The first time the menu opens, memory rises by about 12 MB and stays there: it is a fixed macOS cost for drawing menus.
-- One CPU, GPU, memory and network reading costs about 0.1 ms; the app list, 0.75 ms; and the per-app network reading (`nettop`), about 15 ms off the main thread, only with the menu open.
+- One CPU, GPU, memory and network reading costs about 0.1 ms; a temperature reading, about 5 ms; the app list, 0.75 ms; and the per-app network reading (`nettop`), about 15 ms off the main thread, only with the menu open.
 - Animation runs at 12 frames per second, is short, and only happens when the value changes visibly.
 - To spend the least: Text style, no animations and a longer interval.
 
@@ -163,6 +172,7 @@ To regenerate the icon and banner, and to measure performance:
 cat Tools/IconArt.swift Tools/make-icon.swift | swift - --preview docs/icon.png   # Resources/AppIcon.icns + preview
 cat Tools/IconArt.swift Tools/make-banner.swift | swift -                         # docs/banner.png
 Tools/medir.sh                                                                    # CPU and memory per scenario
+Tools/test-menu.sh                                                                # menu content, in both languages, without opening any window
 ```
 
 ## Languages
@@ -182,9 +192,10 @@ Sources/
 ├── Settings.swift      options stored in UserDefaults
 ├── AlertPolicy.swift   alert rules (pressure, sustained CPU, free space)
 ├── Notifier.swift      macOS notifications
+├── Sensors.swift       chip, SSD and battery temperatures (read-only)
 └── Localization.swift  L("...") text lookup
 Resources/*.lproj       translated texts
-Tools/                  icon and banner generators, measuring script, texts check
+Tools/                  icon and banner generators, measuring script, texts check, menu test
 ```
 
 Where the numbers come from:
@@ -196,6 +207,7 @@ Where the numbers come from:
 - **Battery**: percentage, state and time remaining come from `IOPowerSources`; health (current maximum capacity over the original, the same number as System Settings), cycles and watts come from `AppleSmartBattery`. On a Mac without a battery the lines disappear.
 - **Energy per app**: `ri_energy_nj` from `proc_pid_rusage` (v6), in nanojoules; the difference between two readings divided by the time gives watts.
 - **Disk**: bytes read and written from `IOBlockStorageDriver` (IOKit), summing the disks; per app, `ri_diskio_bytesread` and `ri_diskio_byteswritten` from `proc_pid_rusage`. Free space is `volumeAvailableCapacityForImportantUsage`, the same "available" as Finder.
+- **Temperatures**: `Product` and temperature events of the HID sensor services (usage page `0xff00`, usage 5); `tdie` sensors for the chip, `NAND` for the SSD and `gas gauge battery` for the battery. Values outside 0 to 130 °C are discarded.
 - **Network**: bytes received and sent on the physical `en*` interfaces, without loopback or VPN, so the same traffic is not counted twice.
 - **Login item**: `SMAppService.mainApp` (System Settings › General › Login Items); if registration fails, a LaunchAgent at `~/Library/LaunchAgents/br.local.barstats.plist`.
 

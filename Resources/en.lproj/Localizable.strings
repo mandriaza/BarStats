@@ -78,3 +78,14 @@
 "normal" = "normal";
 "warning" = "warning";
 "critical" = "critical";
+"Temperature: –" = "Temperature: –";
+"Show chip temperature" = "Show chip temperature";
+"Hot chip" = "Hot chip";
+"From %d °C for %d min" = "From %d °C for %d min";
+"Chip running hot" = "Chip running hot";
+"The chip has been at %d °C for %d minutes. Close heavy apps and keep the vents clear." = "The chip has been at %d °C for %d minutes. Close heavy apps and keep the vents clear.";
+"%d °C" = "%d °C";
+"Temperature: chip %@ (max %@)" = "Temperature: chip %@ (max %@)";
+"SSD %@" = "SSD %@";
+"battery %@" = "battery %@";
+"TEMP %d°" = "TEMP %d°";

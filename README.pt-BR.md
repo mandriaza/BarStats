@@ -53,7 +53,7 @@ Escolha o que aparece e como. De cima para baixo:
 
 ### Menu com os detalhes
 
-- Clique no BarStats para ver CPU, GPU, memória usada em GB, pressão da memória com o nível, a rede em KB/s ou MB/s, o disco (leitura e gravação por segundo, com o espaço livre) e a bateria (porcentagem, estado, tempo restante, saúde e ciclos; some em Mac sem bateria).
+- Clique no BarStats para ver CPU, GPU, memória usada em GB, pressão da memória com o nível, a rede em KB/s ou MB/s, o disco (leitura e gravação por segundo, com o espaço livre), a bateria (porcentagem, estado, tempo restante, saúde e ciclos) e as temperaturas (chip, SSD e bateria). As linhas de bateria e de temperatura somem em Mac que não as tem.
 - Atalhos para as listas de apps, as configurações, **Abrir ao iniciar o Mac** e **Sair** (⌘Q).
 
 <p align="center"><img src="docs/screenshots/menu.png" width="845" alt="Menu do BarStats aberto, com os detalhes de CPU, GPU, memória, pressão e rede"></p>
@@ -81,6 +81,7 @@ Escolha o que aparece e como. De cima para baixo:
 Tudo fica no próprio menu e vale na hora:
 
 - Mostrar ou esconder CPU, GPU, pressão e rede (pelo menos um fica sempre ligado).
+- **Mostrar temperatura do chip** coloca `TEMP 45°` na barra de menus (desligado de início; veja abaixo).
 - Colorir a pressão, mostrar rótulos, estilo (Texto ou Medidor), número no medidor, medidor colorido.
 - Animar ponteiro e animar números.
 - Intervalo de atualização e espaçamento (normal ou compacto).
@@ -89,15 +90,23 @@ Tudo fica no próprio menu e vale na hora:
 
 ### Alertas
 
-Em **Configurações › Alertas** há três avisos por notificação do macOS, todos desligados de início:
+Em **Configurações › Alertas** há quatro avisos por notificação do macOS, todos desligados de início:
 
 - **Avisar quando a pressão ficar crítica:** avisa ao entrar em pressão crítica e repete no máximo a cada 10 minutos enquanto continuar assim; oscilar entre aviso e crítica não gera avisos repetidos.
 - **CPU alta por vários minutos:** escolha entre 70%, 80% ou 90% por 5 minutos, ou 90% por 10 minutos (média de todos os núcleos). A contagem só zera se o uso ficar abaixo do limite por mais de 30 segundos ou se o Mac dormir; depois de avisar, repete no máximo a cada 30 minutos.
+- **Chip quente:** avisa quando o sensor mais quente do chip fica em 85 °C ou 90 °C por 3 minutos, ou em 95 °C por 1 minuto. O macOS começa a reduzir o desempenho perto de 100 °C. Lê os sensores a cada 10 segundos e repete no máximo a cada 30 minutos.
 - **Pouco espaço livre no disco:** avisa quando restarem menos de 5, 10, 20 ou 50 GB (o "disponível" do Finder), conferindo uma vez por minuto, e repete no máximo a cada 6 horas.
 - **Testar notificação** confere na hora se as notificações estão liberadas.
 - Não há alerta de rede fora do normal: ele exigiria medir o tráfego de cada app o tempo todo, e o BarStats só mede com o menu aberto.
 
 > As capturas usam dados de demonstração.
+
+### Temperaturas
+
+- O menu mostra a temperatura do chip (média de uma amostra dos sensores do chip, mais o sensor mais quente), do SSD e da bateria. Lê ao abrir o menu.
+- Vêm da interface de sensores do chip Apple, que a Apple não documenta. Os nomes dos sensores mudam de um chip para outro e podem mudar com o macOS; num Mac em que nada for encontrado, as linhas simplesmente somem.
+- É **só leitura**: o BarStats nunca controla as ventoinhas nem escreve no hardware.
+- Uma leitura leva cerca de 5 ms (lê 8 dos ~47 sensores que o Mac expõe, porque cada um custa de 1 a 2 ms). Com `TEMP` na barra ou o alerta ligado, lê a cada 10 segundos, o que dá cerca de 0,05% de um núcleo.
 
 ## Privacidade
 
@@ -117,7 +126,7 @@ Resumo num Mac com chip Apple:
 | Medidor, tudo animado, 2 s | 2 a 3% (era 10,9% na 1.5.0) | ~14 MB |
 
 - Na primeira vez que o menu abre, a memória sobe cerca de 12 MB e fica assim: é custo fixo do macOS ao desenhar menus.
-- Uma leitura de CPU, GPU, memória e rede custa cerca de 0,1 ms; a lista de apps, 0,75 ms, e a leitura de rede por app (`nettop`), cerca de 15 ms fora da thread principal, só com o menu aberto.
+- Uma leitura de CPU, GPU, memória e rede custa cerca de 0,1 ms; a de temperatura, cerca de 5 ms; a lista de apps, 0,75 ms, e a leitura de rede por app (`nettop`), cerca de 15 ms fora da thread principal, só com o menu aberto.
 - Animação a 12 quadros por segundo, curta e só quando o valor muda de forma visível.
 - Para gastar o mínimo: estilo Texto, sem animações e intervalo maior.
 
@@ -161,6 +170,7 @@ Para regerar o ícone e o banner, e medir o desempenho:
 cat Tools/IconArt.swift Tools/make-icon.swift | swift - --preview docs/icon.png   # Resources/AppIcon.icns + prévia
 cat Tools/IconArt.swift Tools/make-banner.swift | swift -                         # docs/banner.png
 Tools/medir.sh                                                                    # CPU e memória por cenário
+Tools/test-menu.sh                                                                # conteúdo do menu, nos dois idiomas, sem abrir janela
 ```
 
 ## Idiomas
@@ -180,9 +190,10 @@ Sources/
 ├── Settings.swift     opções guardadas no UserDefaults
 ├── AlertPolicy.swift  regras dos alertas (pressão, CPU contínua, espaço livre)
 ├── Notifier.swift     notificações do macOS
+├── Sensors.swift      temperaturas do chip, SSD e bateria (só leitura)
 └── Localization.swift busca de textos L("...")
 Resources/*.lproj      textos traduzidos
-Tools/                 geradores do ícone e do banner, script de medição, conferência dos textos
+Tools/                 geradores do ícone e do banner, script de medição, conferência dos textos, teste do menu
 ```
 
 De onde vêm os números:
@@ -194,6 +205,7 @@ De onde vêm os números:
 - **Bateria**: porcentagem, estado e tempo restante vêm do `IOPowerSources`; saúde (capacidade máxima atual sobre a de fábrica, o mesmo número dos Ajustes do Sistema), ciclos e watts vêm do `AppleSmartBattery`. Em Mac sem bateria as linhas somem.
 - **Energia por app**: `ri_energy_nj` do `proc_pid_rusage` (v6), em nanojoules; a diferença entre duas leituras dividida pelo tempo dá os watts.
 - **Disco**: bytes lidos e gravados do `IOBlockStorageDriver` (IOKit), somando os discos; por app, `ri_diskio_bytesread` e `ri_diskio_byteswritten` do `proc_pid_rusage`. O espaço livre é o `volumeAvailableCapacityForImportantUsage`, o mesmo "disponível" do Finder.
+- **Temperaturas**: `Product` e eventos de temperatura dos serviços HID de sensores (página de uso `0xff00`, uso 5); sensores `tdie` para o chip, `NAND` para o SSD e `gas gauge battery` para a bateria. Valores fora de 0 a 130 °C são descartados.
 - **Rede**: bytes recebidos e enviados das interfaces físicas `en*`, sem loopback nem VPN, para não contar o mesmo tráfego duas vezes.
 - **Início automático**: `SMAppService.mainApp` (Ajustes do Sistema › Geral › Itens de Início); se o registro falhar, um LaunchAgent em `~/Library/LaunchAgents/br.local.barstats.plist`.
 

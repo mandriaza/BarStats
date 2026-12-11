@@ -32,6 +32,8 @@ final class Settings {
         static let spacing = "espacamento"
         static let interval = "intervalo"
         static let alertCritical = "avisarPressaoCritica"
+        static let showTemperature = "mostrarTemperatura"
+        static let alertTemp = "alertaTemperatura"
         static let alertCPU = "alertaCPU"
         static let alertDiskGB = "alertaDiscoGB"
         static let style = "estilo"
@@ -59,6 +61,8 @@ final class Settings {
             Key.spacing: Spacing.normal.rawValue,
             Key.interval: Settings.defaultInterval,
             Key.alertCritical: false,
+            Key.showTemperature: false,
+            Key.alertTemp: 0,
             Key.alertCPU: 0,
             Key.alertDiskGB: 0,
             Key.style: BarStyle.text.rawValue,
@@ -139,6 +143,21 @@ final class Settings {
             return Settings.intervals.contains(v) ? v : Settings.defaultInterval
         }
         set { defaults.set(newValue, forKey: Key.interval) }
+    }
+
+    /// Opções do alerta de chip quente: (°C, minutos). O macOS começa a reduzir o desempenho perto de 100 °C.
+    static let tempAlertOptions: [(celsius: Double, minutes: Int)] = [(85, 3), (90, 3), (95, 1)]
+
+    /// Mostrar a temperatura do chip na barra (desligado de início: ler sensores custa alguns ms).
+    var showTemperature: Bool {
+        get { defaults.bool(forKey: Key.showTemperature) }
+        set { defaults.set(newValue, forKey: Key.showTemperature) }
+    }
+
+    /// Opção escolhida do alerta de temperatura: 0 = desligado, n = `tempAlertOptions[n - 1]`.
+    var alertTemp: Int {
+        get { min(max(defaults.integer(forKey: Key.alertTemp), 0), Settings.tempAlertOptions.count) }
+        set { defaults.set(newValue, forKey: Key.alertTemp) }
     }
 
     /// Opções do alerta de CPU alta contínua: (limite em %, minutos).

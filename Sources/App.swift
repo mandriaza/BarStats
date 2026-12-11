@@ -9,6 +9,11 @@ struct BarStatsApp {
     static func main() {
         let app = NSApplication.shared
         let delegate = AppDelegate()
+        // Modo de teste: imprime o menu no terminal e sai, sem item na barra nem janela.
+        if CommandLine.arguments.contains("--dump-menu") {
+            print(delegate.dumpMenu())
+            exit(0)
+        }
         app.delegate = delegate
         app.setActivationPolicy(.accessory) // sem ícone no Dock (reforça o LSUIElement)
         withExtendedLifetime(delegate) {
@@ -71,6 +76,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var diskPolicy = LowSpaceAlertPolicy(limitBytes: 0)
     private var lastDiskCheck = Date.distantPast
     private var cpuAlertItems: [NSMenuItem] = []
+    private var tempAlertItems: [NSMenuItem] = []
+    private var tempPolicy = SustainedAlertPolicy(threshold: 90, duration: 180)
+    private let sensors = SensorReader()
+    private var lastTemps: Temperatures?
+    private var lastTempRead = Date.distantPast
+    private static let tempInterval: TimeInterval = 10 // com a temperatura na barra ou com alerta ligado
+    private let tempItem = NSMenuItem(title: L("Temperature: –"), action: nil, keyEquivalent: "")
+    private let tempDetailItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private let showTempItem = NSMenuItem(title: L("Show chip temperature"), action: nil, keyEquivalent: "")
     private var diskAlertItems: [NSMenuItem] = []
     private var intervalItems: [NSMenuItem] = []
     private var spacingItems: [NSMenuItem] = []
@@ -112,6 +126,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             cpuPolicy = SustainedAlertPolicy(threshold: o.percent, duration: Double(o.minutes) * 60)
         }
         diskPolicy = LowSpaceAlertPolicy(limitBytes: UInt64(settings.alertDiskGB) * 1_000_000_000)
+        if settings.alertTemp > 0 {
+            let o = Settings.tempAlertOptions[settings.alertTemp - 1]
+            tempPolicy = SustainedAlertPolicy(threshold: o.celsius, duration: Double(o.minutes) * 60)
+        }
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.font = barFont
@@ -128,6 +146,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         animTimer?.invalidate()
     }
 
+    // MARK: Teste sem tela
+
+    /// Monta o menu, faz as leituras (como se ele tivesse acabado de abrir) e devolve todos os
+    /// títulos em texto. Serve para testar conteúdo, traduções e marcas sem abrir nada na tela:
+    /// `BarStats.app/Contents/MacOS/BarStats --dump-menu [-AppleLanguages "(en)"]`.
+    func dumpMenu() -> String {
+        let menu = buildMenu()
+        let first = sampler.sample()
+        _ = processSampler.sample()
+        processSampler.resetTraffic()
+        _ = processSampler.traffic(from: Nettop.read())
+        Thread.sleep(forTimeInterval: 1.5) // as listas por app comparam duas leituras
+        let s = sampler.sample()
+        lastSnapshot = s
+        _ = first
+        updateMenuItems(s)
+        updateTopApps(processSampler.sample(), cpuReady: true)
+        updateNetApps(processSampler.traffic(from: Nettop.read()))
+
+        var lines: [String] = []
+        func walk(_ menu: NSMenu, depth: Int) {
+            for item in menu.items {
+                if item.isSeparatorItem { lines.append(String(repeating: "  ", count: depth) + "—"); continue }
+                if item.isHidden { continue }
+                let mark = item.state == .on ? "✓ " : "  "
+                let title = item.attributedTitle?.string ?? item.title
+                lines.append(String(repeating: "  ", count: depth) + mark + title.replacingOccurrences(of: "\t", with: "  |  "))
+                if let sub = item.submenu { walk(sub, depth: depth + 1) }
+            }
+        }
+        walk(menu, depth: 0)
+        lines.insert("barra: " + barTitle(for: s).0.string, at: 0)
+        return lines.joined(separator: "\n")
+    }
+
     // MARK: Menu
 
     private func buildMenu() -> NSMenu {
@@ -136,7 +189,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         mainMenu = menu
 
-        for item in [cpuItem, gpuItem, ramItem, pressureItem, netItem, diskItem, batteryItem, batteryDetailItem] {
+        for item in [cpuItem, gpuItem, ramItem, pressureItem, netItem, diskItem, batteryItem, batteryDetailItem,
+                     tempItem, tempDetailItem] {
             item.isEnabled = false
             menu.addItem(item)
         }
@@ -363,7 +417,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         menu.autoenablesItems = false
 
-        for item in [showCPUItem, showGPUItem, showPressureItem, showNetworkItem, colorItem] {
+        for item in [showCPUItem, showGPUItem, showPressureItem, showNetworkItem, showTempItem, colorItem] {
             item.target = self
             item.action = #selector(toggleSetting(_:))
             menu.addItem(item)
@@ -448,6 +502,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         cpuParent.submenu = cpuMenu
         menu.addItem(cpuParent)
 
+        let tempParent = NSMenuItem(title: L("Hot chip"), action: nil, keyEquivalent: "")
+        let tempMenu = NSMenu()
+        tempMenu.autoenablesItems = false
+        let tempTitles = [L("Off")] + Settings.tempAlertOptions.map { L("From %d °C for %d min", Int($0.celsius), $0.minutes) }
+        for (i, title) in tempTitles.enumerated() {
+            let item = NSMenuItem(title: title, action: #selector(chooseTempAlert(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = i
+            tempMenu.addItem(item)
+            tempAlertItems.append(item)
+        }
+        tempParent.submenu = tempMenu
+        menu.addItem(tempParent)
+
         let diskParent = NSMenuItem(title: L("Low free disk space"), action: nil, keyEquivalent: "")
         let diskMenu = NSMenu()
         diskMenu.autoenablesItems = false
@@ -477,6 +545,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         showPressureItem.state = settings.showPressure ? .on : .off
         showNetworkItem.state = settings.showNetwork ? .on : .off
         colorItem.state = settings.colorPressure ? .on : .off
+        showTempItem.state = settings.showTemperature ? .on : .off
 
         let indicators = [(showCPUItem, settings.showCPU), (showGPUItem, settings.showGPU),
                           (showPressureItem, settings.showPressure), (showNetworkItem, settings.showNetwork)]
@@ -487,6 +556,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         colorItem.isEnabled = settings.showPressure
         alertItem.state = settings.alertCritical ? .on : .off
         for (i, item) in cpuAlertItems.enumerated() { item.state = i == settings.alertCPU ? .on : .off }
+        for (i, item) in tempAlertItems.enumerated() { item.state = i == settings.alertTemp ? .on : .off }
         let diskIndex = Settings.diskAlertOptions.firstIndex(of: settings.alertDiskGB).map { $0 + 1 } ?? 0
         for (i, item) in diskAlertItems.enumerated() { item.state = i == diskIndex ? .on : .off }
 
@@ -516,6 +586,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case showGPUItem: settings.showGPU.toggle()
         case showPressureItem: settings.showPressure.toggle()
         case showNetworkItem: settings.showNetwork.toggle()
+        case showTempItem:
+            settings.showTemperature.toggle()
+            lastTempRead = .distantPast // lê já na próxima atualização
         case colorItem: settings.colorPressure.toggle()
         case showLabelsItem: settings.showLabels.toggle()
         case gaugeNumberItem: settings.gaugeShowsNumber.toggle()
@@ -586,6 +659,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             lastDiskCheck = .distantPast // confere já na próxima leitura
         }
         if gb == 0 { apply(); syncSettingsItems() } else { enableAlert(apply) }
+    }
+
+    @objc private func chooseTempAlert(_ sender: NSMenuItem) {
+        guard let option = sender.representedObject as? Int else { return }
+        let apply: @MainActor () -> Void = { [self] in
+            settings.alertTemp = option
+            if option > 0 {
+                let o = Settings.tempAlertOptions[option - 1]
+                tempPolicy = SustainedAlertPolicy(threshold: o.celsius, duration: Double(o.minutes) * 60)
+                lastTempRead = .distantPast
+            }
+            tempPolicy.reset()
+        }
+        if option == 0 { apply(); syncSettingsItems() } else { enableAlert(apply) }
+    }
+
+    /// Lê os sensores de tempos em tempos, só se algo precisar (barra ou alerta), e confere o alerta.
+    private func sampleTemperature() {
+        guard settings.showTemperature || settings.alertTemp > 0 else { return }
+        let now = Date()
+        guard now.timeIntervalSince(lastTempRead) >= Self.tempInterval else { return }
+        lastTempRead = now
+        lastTemps = sensors.read()
+        let option = settings.alertTemp
+        guard option > 0, let chip = lastTemps?.chipMax,
+              tempPolicy.shouldNotify(value: chip, at: now) else { return }
+        let o = Settings.tempAlertOptions[option - 1]
+        let value = Int(chip.rounded())
+        Task { @MainActor in
+            await Notifier.send(
+                title: L("Chip running hot"),
+                body: L("The chip has been at %d °C for %d minutes. Close heavy apps and keep the vents clear.",
+                        value, o.minutes))
+        }
     }
 
     /// CPU alta contínua: avisa depois do tempo escolhido acima do limite.
@@ -752,6 +859,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         startNeedleAnimation(to: s)
         updateBar(force: false)
         checkCriticalAlert(s.pressure)
+        sampleTemperature()
         checkCPUAlert(s.cpu)
         checkDiskAlert()
         if menuIsOpen { updateMenuItems(s) }
@@ -765,6 +873,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         pressureItem.title = s.pressure.map { L("Memory pressure: %d%% (%@)", pct($0.percent), name(for: $0.level)) }
             ?? L("Memory pressure: unavailable")
         updateBatteryItems()
+        updateTemperatureItems()
         diskItem.title = L("Disk: ↓ %@  ↑ %@", speedText(s.diskRead, padded: false), speedText(s.diskWrite, padded: false))
             + freeDiskText()
         netItem.title = L("Network: ↓ %@  ↑ %@", speedText(s.netDown, padded: false), speedText(s.netUp, padded: false))
@@ -780,6 +889,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func durationText(_ seconds: Int) -> String {
         let minutes = max(1, seconds / 60)
         return minutes >= 60 ? L("%d h %02d min", minutes / 60, minutes % 60) : L("%d min", minutes)
+    }
+
+    /// Linhas de temperatura. Lê na hora (só com o menu aberto) e esconde se o Mac não tiver sensores.
+    private func updateTemperatureItems() {
+        if Date().timeIntervalSince(lastTempRead) >= 2 {
+            lastTemps = sensors.read()
+            lastTempRead = Date()
+        }
+        guard let t = lastTemps, t.chip != nil || t.ssd != nil || t.battery != nil else {
+            tempItem.isHidden = true
+            tempDetailItem.isHidden = true
+            return
+        }
+        func deg(_ v: Double) -> String { L("%d °C", Int(v.rounded())) }
+        if let chip = t.chip, let max = t.chipMax {
+            tempItem.title = L("Temperature: chip %@ (max %@)", deg(chip), deg(max))
+        } else {
+            tempItem.title = L("Temperature: –")
+        }
+        tempItem.isHidden = t.chip == nil
+        var detail: [String] = []
+        if let v = t.ssd { detail.append(L("SSD %@", deg(v))) }
+        if let v = t.battery { detail.append(L("battery %@", deg(v))) }
+        tempDetailItem.title = "     " + detail.joined(separator: " · ")
+        tempDetailItem.isHidden = detail.isEmpty
     }
 
     /// Linhas da bateria: estado e, abaixo, saúde e ciclos. Escondidas em Mac sem bateria.
@@ -889,6 +1023,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let text = "↓\(speedText(s.netDown)) ↑\(speedText(s.netUp))"
             key += "NET|\(text)|"
             parts.append(NSAttributedString(string: text, attributes: [.font: netFont]))
+        }
+
+        if settings.showTemperature, let chip = lastTemps?.chip {
+            let text = L("TEMP %d°", Int(chip.rounded()))
+            key += "TEMP|\(text)|"
+            parts.append(NSAttributedString(string: text, attributes: [.font: barFont]))
         }
 
         let title = NSMutableAttributedString()
