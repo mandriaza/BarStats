@@ -68,6 +68,7 @@ Escolha o que aparece e como. De cima para baixo:
   <tr>
     <td><img src="docs/screenshots/apps-memoria.png" width="332" alt="Lista dos apps que mais usam memória"></td>
     <td><img src="docs/screenshots/apps-cpu.png" width="332" alt="Lista dos apps que mais usam CPU"></td>
+    <td><img src="docs/screenshots/apps-rede.png" width="332" alt="Lista dos apps que mais usam rede, com download e upload de cada um"></td>
   </tr>
 </table>
 
