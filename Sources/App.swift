@@ -34,6 +34,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var cpuAppItems: [NSMenuItem] = []
     private var netAppItems: [NSMenuItem] = []
     private var diskAppItems: [NSMenuItem] = []
+    private var energyAppItems: [NSMenuItem] = []
+    private let energyPlaceholder = NSMenuItem(title: "Medindo…", action: nil, keyEquivalent: "")
     private let diskPlaceholder = NSMenuItem(title: "Medindo…", action: nil, keyEquivalent: "")
     private let netPlaceholder = NSMenuItem(title: "Medindo…", action: nil, keyEquivalent: "")
     private var netReading = false // há um `nettop` em andamento
@@ -47,6 +49,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let pressureItem = NSMenuItem(title: "Pressão da memória: –", action: nil, keyEquivalent: "")
     private let netItem = NSMenuItem(title: "Rede: –", action: nil, keyEquivalent: "")
     private let diskItem = NSMenuItem(title: "Disco: –", action: nil, keyEquivalent: "")
+    private let batteryItem = NSMenuItem(title: "Bateria: –", action: nil, keyEquivalent: "")
+    private let batteryDetailItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let loginItem = NSMenuItem(title: "Abrir ao iniciar o Mac", action: nil, keyEquivalent: "")
 
     private let showCPUItem = NSMenuItem(title: "Mostrar CPU", action: nil, keyEquivalent: "")
@@ -120,7 +124,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         mainMenu = menu
 
-        for item in [cpuItem, gpuItem, ramItem, pressureItem, netItem, diskItem] {
+        for item in [cpuItem, gpuItem, ramItem, pressureItem, netItem, diskItem, batteryItem, batteryDetailItem] {
             item.isEnabled = false
             menu.addItem(item)
         }
@@ -138,6 +142,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let diskParent = NSMenuItem(title: "Apps que mais usam disco", action: nil, keyEquivalent: "")
         diskParent.submenu = buildTopMenu(items: &diskAppItems, placeholder: diskPlaceholder)
         menu.addItem(diskParent)
+        let energyParent = NSMenuItem(title: "Apps que mais gastam energia", action: nil, keyEquivalent: "")
+        energyParent.submenu = buildTopMenu(items: &energyAppItems, placeholder: energyPlaceholder)
+        menu.addItem(energyParent)
         menu.addItem(.separator())
 
         let settingsItem = NSMenuItem(title: "Configurações", action: nil, keyEquivalent: "")
@@ -262,6 +269,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         cpuPlaceholder.title = cpuReady ? "Nenhum app com uso relevante" : "Medindo…"
         cpuPlaceholder.isHidden = cpuReady && !busy.isEmpty
         fill(cpuAppItems, with: cpuReady ? Array(busy) : []) { "\(pct($0.cpu))%" }
+
+        let hungry = apps.filter { $0.watts >= 0.05 }.sorted { $0.watts > $1.watts }.prefix(Self.topCount)
+        energyPlaceholder.title = cpuReady ? "Nenhum app gastando energia" : "Medindo…"
+        energyPlaceholder.isHidden = cpuReady && !hungry.isEmpty
+        fill(energyAppItems, with: cpuReady ? Array(hungry) : []) { wattsText($0.watts) }
 
         let active = apps.filter { $0.disk >= 1_000 }.sorted { $0.disk > $1.disk }.prefix(Self.topCount)
         diskPlaceholder.title = cpuReady ? "Nenhum app usando o disco" : "Medindo…"
@@ -629,6 +641,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         ramItem.title = "Memória: \(gb(s.ramUsed)) GB de \(gb(s.ramTotal)) GB usados"
         pressureItem.title = s.pressure.map { "Pressão da memória: \(pct($0.percent))% (\(name(for: $0.level)))" }
             ?? "Pressão da memória: indisponível"
+        updateBatteryItems()
         diskItem.title = "Disco: ↓ \(speedText(s.diskRead, padded: false))  ↑ \(speedText(s.diskWrite, padded: false))"
             + freeDiskText()
         netItem.title = "Rede: ↓ \(speedText(s.netDown, padded: false))  ↑ \(speedText(s.netUp, padded: false))"
@@ -637,6 +650,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Velocidade curta (`0B`, `340K`, `1,2M`). Com `padded`, reserva 4 colunas com espaço comum,
     /// que na fonte monoespaçada da rede tem a mesma largura dos outros caracteres: a barra não muda
     /// de largura em nenhuma troca de unidade.
+    private func wattsText(_ w: Double) -> String {
+        String(format: w < 10 ? "%.1f W" : "%.0f W", locale: ptBR, w)
+    }
+
+    private func durationText(_ seconds: Int) -> String {
+        let minutes = max(1, seconds / 60)
+        return minutes >= 60 ? "\(minutes / 60) h \(String(format: "%02d", minutes % 60)) min" : "\(minutes) min"
+    }
+
+    /// Linhas da bateria: estado e, abaixo, saúde e ciclos. Escondidas em Mac sem bateria.
+    private func updateBatteryItems() {
+        guard let b = BatteryReader.read() else {
+            batteryItem.isHidden = true
+            batteryDetailItem.isHidden = true
+            return
+        }
+        var parts = ["\(b.percent)%"]
+        if b.isCharging {
+            parts.append(b.secondsRemaining.map { "carregando, \(durationText($0)) para encher" } ?? "carregando")
+        } else if b.onACPower {
+            parts.append("na tomada")
+        } else {
+            parts.append(b.secondsRemaining.map { "\(durationText($0)) restantes" } ?? "calculando o tempo restante")
+        }
+        if let w = b.watts, b.isCharging || !b.onACPower { parts.append(wattsText(w)) }
+        batteryItem.title = "Bateria: " + parts.joined(separator: " · ")
+        batteryItem.isHidden = false
+
+        var detail: [String] = []
+        if let h = b.health { detail.append("saúde \(h)%") }
+        if let c = b.cycles { detail.append("\(c) ciclos") }
+        batteryDetailItem.title = "     " + detail.joined(separator: " · ")
+        batteryDetailItem.isHidden = detail.isEmpty
+    }
+
     /// " · 173 GB livres": o mesmo "disponível" que o Finder mostra (conta o que o macOS pode liberar).
     private func freeDiskText() -> String {
         let keys: Set<URLResourceKey> = [.volumeAvailableCapacityForImportantUsageKey]

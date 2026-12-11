@@ -1,5 +1,6 @@
 import Foundation
 import IOKit
+import IOKit.ps
 
 /// Fotografia das métricas do sistema num instante.
 struct SystemSnapshot {
@@ -243,5 +244,74 @@ final class MetricsSampler {
             best = max(best ?? 0, min(100, max(0, value)))
         }
         return best
+    }
+}
+
+// MARK: - Bateria
+
+/// Estado da bateria interna. Em Mac sem bateria, `BatteryReader.read()` devolve nil.
+struct BatteryInfo {
+    let percent: Int
+    let isCharging: Bool
+    let onACPower: Bool
+    let secondsRemaining: Int?  // até esvaziar (na bateria) ou encher (carregando); nil se o macOS ainda não sabe
+    let health: Int?            // capacidade máxima atual em % da original (o "Capacidade máxima" dos Ajustes)
+    let cycles: Int?
+    let watts: Double?          // potência entrando (carregando) ou saindo (na bateria), sempre positiva
+}
+
+enum BatteryReader {
+    /// Leitura barata (alguns décimos de ms): chame só quando precisar mostrar.
+    static func read() -> BatteryInfo? {
+        guard let blob = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+              let list = IOPSCopyPowerSourcesList(blob)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
+        var found: [String: Any]?
+        for source in list {
+            guard let d = IOPSGetPowerSourceDescription(blob, source)?.takeUnretainedValue() as? [String: Any],
+                  (d[kIOPSTypeKey] as? String) == kIOPSInternalBatteryType else { continue }
+            found = d
+            break
+        }
+        guard let d = found, let current = d[kIOPSCurrentCapacityKey] as? Int,
+              let max = d[kIOPSMaxCapacityKey] as? Int, max > 0 else { return nil }
+
+        let onAC = (d[kIOPSPowerSourceStateKey] as? String) == kIOPSACPowerValue
+        let charging = (d[kIOPSIsChargingKey] as? Bool) ?? false
+        let estimate = IOPSGetTimeRemainingEstimate()
+        let remaining = estimate > 0 ? Int(estimate) : nil
+        let registry = smartBattery()
+
+        var health: Int?
+        if let design = registry["DesignCapacity"], design > 0,
+           let nominal = registry["NominalChargeCapacity"] ?? registry["AppleRawMaxCapacity"] {
+            health = Int((Double(nominal) / Double(design) * 100).rounded())
+        }
+        var watts: Double?
+        if let mA = registry["Amperage"], let mV = registry["Voltage"], mA != 0 {
+            watts = abs(Double(mA) * Double(mV)) / 1_000_000
+        }
+        return BatteryInfo(percent: Int((Double(current) / Double(max) * 100).rounded()),
+                           isCharging: charging, onACPower: onAC, secondsRemaining: remaining,
+                           health: health, cycles: registry["CycleCount"], watts: watts)
+    }
+
+    /// Campos numéricos do AppleSmartBattery (ciclos, capacidades, corrente e tensão).
+    private static func smartBattery() -> [String: Int] {
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
+        guard service != 0 else { return [:] }
+        defer { IOObjectRelease(service) }
+        var props: Unmanaged<CFMutableDictionary>?
+        guard IORegistryEntryCreateCFProperties(service, &props, kCFAllocatorDefault, 0) == KERN_SUCCESS,
+              let dict = props?.takeRetainedValue() as? [String: Any] else { return [:] }
+        var out: [String: Int] = [:]
+        // As capacidades ficam em "BatteryData" (em alguns modelos também no nível de cima).
+        let nested = dict["BatteryData"] as? [String: Any] ?? [:]
+        for key in ["CycleCount", "DesignCapacity", "NominalChargeCapacity", "AppleRawMaxCapacity"] {
+            if let n = (dict[key] ?? nested[key]) as? NSNumber { out[key] = n.intValue }
+        }
+        // Corrente vem com sinal (negativa descarregando), às vezes como inteiro de 64 bits sem sinal.
+        if let n = dict["Amperage"] as? NSNumber { out["Amperage"] = Int(Int64(truncatingIfNeeded: n.uint64Value)) }
+        if let n = dict["Voltage"] as? NSNumber { out["Voltage"] = n.intValue }
+        return out
     }
 }

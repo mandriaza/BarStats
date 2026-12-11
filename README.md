@@ -51,16 +51,17 @@ Escolha o que aparece e como. De cima para baixo:
 
 ### Menu com os detalhes
 
-- Clique no BarStats para ver CPU, GPU, memória usada em GB, pressão da memória com o nível, a rede em KB/s ou MB/s e o disco (leitura e gravação por segundo, com o espaço livre).
+- Clique no BarStats para ver CPU, GPU, memória usada em GB, pressão da memória com o nível, a rede em KB/s ou MB/s o disco (leitura e gravação por segundo, com o espaço livre) e a bateria (porcentagem, estado, tempo restante, saúde e ciclos; some em Mac sem bateria).
 - Atalhos para as listas de apps, as configurações, **Abrir ao iniciar o Mac** e **Sair** (⌘Q).
 
 <p align="center"><img src="docs/screenshots/menu.png" width="845" alt="Menu do BarStats aberto, com os detalhes de CPU, GPU, memória, pressão e rede"></p>
 
 ### Apps que mais consomem
 
-- **Apps que mais usam memória**, **Apps que mais usam CPU**, **Apps que mais usam rede** e **Apps que mais usam disco**: os 10 primeiros, com os processos auxiliares que ficam dentro do app somados a ele (os do Chrome, por exemplo, contam como Chrome).
+- **Apps que mais usam memória**, **Apps que mais usam CPU**, **Apps que mais usam rede**, **Apps que mais usam disco** e **Apps que mais gastam energia**: os 10 primeiros, com os processos auxiliares que ficam dentro do app somados a ele (os do Chrome, por exemplo, contam como Chrome).
 - A rede mostra o download e o upload de cada app por segundo (`↓ 4 KB/s  ↑ 96 KB/s`) e esconde quem usa menos de 100 B/s. Vem do `nettop`, que já faz parte do macOS e não pede senha de administrador; a lista aparece cerca de 2 segundos depois de abrir o menu. Programas que abrem e fecham dentro de um intervalo de leitura (como um `curl` rápido) podem não aparecer.
 - O disco mostra a **atividade** de cada app, a leitura e a gravação por segundo (`↓ 8 KB/s  ↑ 189 MB/s`), como a aba Disco do Monitor de Atividade; não é o espaço que o app ocupa. Esconde quem faz menos de 1 KB/s. Um programa que abre e fecha entre duas leituras pode não aparecer. O espaço livre aparece na linha **Disco** do topo do menu.
+- A energia mostra a potência da **CPU** de cada app em watts (`5,5 W`), a partir da energia que o macOS contabiliza por processo (`ri_energy_nj`); não inclui tela, GPU nem o resto do Mac, então é uma comparação entre apps, não o consumo total. Esconde quem gasta menos de 0,05 W.
 - A memória é a mesma da coluna "Memória" do Monitor de Atividade.
 - Só mede enquanto o menu está aberto, para não gastar nada no resto do tempo.
 - Clique num app para abrir o Monitor de Atividade.
@@ -178,6 +179,8 @@ De onde vêm os números:
 - **GPU**: `Device Utilization %` das estatísticas do `IOAccelerator` (a maior, se houver mais de uma GPU).
 - **Memória usada**: como o Monitor de Atividade, memória de apps + wired + comprimida (`host_statistics64`).
 - **Pressão**: `100 − kern.memorystatus_level`; a cor segue `kern.memorystatus_vm_pressure_level`.
+- **Bateria**: porcentagem, estado e tempo restante vêm do `IOPowerSources`; saúde (capacidade máxima atual sobre a de fábrica, o mesmo número dos Ajustes do Sistema), ciclos e watts vêm do `AppleSmartBattery`. Em Mac sem bateria as linhas somem.
+- **Energia por app**: `ri_energy_nj` do `proc_pid_rusage` (v6), em nanojoules; a diferença entre duas leituras dividida pelo tempo dá os watts.
 - **Disco**: bytes lidos e gravados do `IOBlockStorageDriver` (IOKit), somando os discos; por app, `ri_diskio_bytesread` e `ri_diskio_byteswritten` do `proc_pid_rusage`. O espaço livre é o `volumeAvailableCapacityForImportantUsage`, o mesmo "disponível" do Finder.
 - **Rede**: bytes recebidos e enviados das interfaces físicas `en*`, sem loopback nem VPN, para não contar o mesmo tráfego duas vezes.
 - **Início automático**: `SMAppService.mainApp` (Ajustes do Sistema › Geral › Itens de Início); se o registro falhar, um LaunchAgent em `~/Library/LaunchAgents/br.local.barstats.plist`.
