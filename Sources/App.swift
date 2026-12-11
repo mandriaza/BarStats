@@ -33,6 +33,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var memoryAppItems: [NSMenuItem] = []
     private var cpuAppItems: [NSMenuItem] = []
     private var netAppItems: [NSMenuItem] = []
+    private var diskAppItems: [NSMenuItem] = []
+    private let diskPlaceholder = NSMenuItem(title: "Medindo…", action: nil, keyEquivalent: "")
     private let netPlaceholder = NSMenuItem(title: "Medindo…", action: nil, keyEquivalent: "")
     private var netReading = false // há um `nettop` em andamento
     private let cpuPlaceholder = NSMenuItem(title: "Medindo…", action: nil, keyEquivalent: "")
@@ -44,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let ramItem = NSMenuItem(title: "Memória: –", action: nil, keyEquivalent: "")
     private let pressureItem = NSMenuItem(title: "Pressão da memória: –", action: nil, keyEquivalent: "")
     private let netItem = NSMenuItem(title: "Rede: –", action: nil, keyEquivalent: "")
+    private let diskItem = NSMenuItem(title: "Disco: –", action: nil, keyEquivalent: "")
     private let loginItem = NSMenuItem(title: "Abrir ao iniciar o Mac", action: nil, keyEquivalent: "")
 
     private let showCPUItem = NSMenuItem(title: "Mostrar CPU", action: nil, keyEquivalent: "")
@@ -117,7 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         mainMenu = menu
 
-        for item in [cpuItem, gpuItem, ramItem, pressureItem, netItem] {
+        for item in [cpuItem, gpuItem, ramItem, pressureItem, netItem, diskItem] {
             item.isEnabled = false
             menu.addItem(item)
         }
@@ -132,6 +135,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let netParent = NSMenuItem(title: "Apps que mais usam rede", action: nil, keyEquivalent: "")
         netParent.submenu = buildTopMenu(items: &netAppItems, placeholder: netPlaceholder)
         menu.addItem(netParent)
+        let diskParent = NSMenuItem(title: "Apps que mais usam disco", action: nil, keyEquivalent: "")
+        diskParent.submenu = buildTopMenu(items: &diskAppItems, placeholder: diskPlaceholder)
+        menu.addItem(diskParent)
         menu.addItem(.separator())
 
         let settingsItem = NSMenuItem(title: "Configurações", action: nil, keyEquivalent: "")
@@ -256,6 +262,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         cpuPlaceholder.title = cpuReady ? "Nenhum app com uso relevante" : "Medindo…"
         cpuPlaceholder.isHidden = cpuReady && !busy.isEmpty
         fill(cpuAppItems, with: cpuReady ? Array(busy) : []) { "\(pct($0.cpu))%" }
+
+        let active = apps.filter { $0.disk >= 1_000 }.sorted { $0.disk > $1.disk }.prefix(Self.topCount)
+        diskPlaceholder.title = cpuReady ? "Nenhum app usando o disco" : "Medindo…"
+        diskPlaceholder.isHidden = cpuReady && !active.isEmpty
+        fill(diskAppItems, with: cpuReady ? Array(active) : []) {
+            "↓ \(speedText($0.diskRead, padded: false))  ↑ \(speedText($0.diskWrite, padded: false))"
+        }
     }
 
     /// Título de uma linha das listas: nome à esquerda, valor alinhado à direita.
@@ -616,12 +629,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         ramItem.title = "Memória: \(gb(s.ramUsed)) GB de \(gb(s.ramTotal)) GB usados"
         pressureItem.title = s.pressure.map { "Pressão da memória: \(pct($0.percent))% (\(name(for: $0.level)))" }
             ?? "Pressão da memória: indisponível"
+        diskItem.title = "Disco: ↓ \(speedText(s.diskRead, padded: false))  ↑ \(speedText(s.diskWrite, padded: false))"
+            + freeDiskText()
         netItem.title = "Rede: ↓ \(speedText(s.netDown, padded: false))  ↑ \(speedText(s.netUp, padded: false))"
     }
 
     /// Velocidade curta (`0B`, `340K`, `1,2M`). Com `padded`, reserva 4 colunas com espaço comum,
     /// que na fonte monoespaçada da rede tem a mesma largura dos outros caracteres: a barra não muda
     /// de largura em nenhuma troca de unidade.
+    /// " · 173 GB livres": o mesmo "disponível" que o Finder mostra (conta o que o macOS pode liberar).
+    private func freeDiskText() -> String {
+        let keys: Set<URLResourceKey> = [.volumeAvailableCapacityForImportantUsageKey]
+        guard let free = try? URL(fileURLWithPath: "/").resourceValues(forKeys: keys)
+            .volumeAvailableCapacityForImportantUsage, free > 0 else { return "" }
+        return " · \(gb(UInt64(free))) GB livres"
+    }
+
     private func speedText(_ bytesPerSecond: Double, padded: Bool = true) -> String {
         let v = max(0, bytesPerSecond)
         let text: String

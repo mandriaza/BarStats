@@ -10,6 +10,8 @@ struct SystemSnapshot {
     let pressure: MemoryPressure? // nil se não der para ler
     let netDown: Double      // bytes/s recebidos (Wi-Fi/Ethernet) desde a amostra anterior
     let netUp: Double        // bytes/s enviados
+    let diskRead: Double     // bytes/s lidos de todos os discos (a soma que o macOS conta)
+    let diskWrite: Double    // bytes/s gravados
 }
 
 /// Pressão da memória: percentual (100 − kern.memorystatus_level) e nível oficial
@@ -31,6 +33,9 @@ final class MetricsSampler {
     /// Contadores (32 bits, dão a volta) por interface e instante da amostra anterior.
     private var previousNet: [String: (rx: UInt32, tx: UInt32)] = [:]
     private var previousNetDate = Date()
+    /// Bytes acumulados (lidos, gravados) de todos os discos e instante da amostra anterior.
+    private var previousDisk: (read: UInt64, write: UInt64) = (0, 0)
+    private var previousDiskDate = Date()
 
     init() {
         var size: vm_size_t = 0
@@ -41,6 +46,8 @@ final class MetricsSampler {
         previousTicks = cpuTicks() ?? (0, 0)
         _ = netCounters() // baseline da rede
         previousNetDate = Date()
+        previousDisk = diskCounters()
+        previousDiskDate = Date()
     }
 
     deinit {
@@ -49,13 +56,49 @@ final class MetricsSampler {
 
     func sample() -> SystemSnapshot {
         let net = networkRate()
+        let disk = diskRate()
         return SystemSnapshot(cpu: cpuUsage(),
                        gpu: gpuUsage(),
                        ramUsed: ramUsed(),
                        ramTotal: ProcessInfo.processInfo.physicalMemory,
                        pressure: memoryPressure(),
                        netDown: net.down,
-                       netUp: net.up)
+                       netUp: net.up,
+                       diskRead: disk.read,
+                       diskWrite: disk.write)
+    }
+
+    // MARK: - Disco
+
+    /// Total de bytes lidos e gravados desde o boot, somando os controladores de armazenamento
+    /// (IOBlockStorageDriver): o mesmo que o Monitor de Atividade mostra na aba Disco.
+    private func diskCounters() -> (read: UInt64, write: UInt64) {
+        var iterator: io_iterator_t = 0
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOBlockStorageDriver"),
+                                           &iterator) == KERN_SUCCESS else { return (0, 0) }
+        defer { IOObjectRelease(iterator) }
+        var read: UInt64 = 0, write: UInt64 = 0
+        while case let service = IOIteratorNext(iterator), service != 0 {
+            defer { IOObjectRelease(service) }
+            guard let stats = IORegistryEntryCreateCFProperty(service, "Statistics" as CFString,
+                                                              kCFAllocatorDefault, 0)?
+                .takeRetainedValue() as? [String: Any] else { continue }
+            read += (stats["Bytes (Read)"] as? NSNumber)?.uint64Value ?? 0
+            write += (stats["Bytes (Write)"] as? NSNumber)?.uint64Value ?? 0
+        }
+        return (read, write)
+    }
+
+    private func diskRate() -> (read: Double, write: Double) {
+        let now = Date()
+        let current = diskCounters()
+        defer { previousDisk = current; previousDiskDate = now }
+        let elapsed = now.timeIntervalSince(previousDiskDate)
+        guard elapsed > 0.1 else { return (0, 0) }
+        // Um disco que sai (ejetado) faz o total cair: nesse caso a leitura vale 0.
+        let read = current.read >= previousDisk.read ? current.read - previousDisk.read : 0
+        let write = current.write >= previousDisk.write ? current.write - previousDisk.write : 0
+        return (Double(read) / elapsed, Double(write) / elapsed)
     }
 
     // MARK: - Rede

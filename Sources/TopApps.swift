@@ -7,6 +7,9 @@ struct AppUsage: Sendable {
     let bundlePath: String?  // caminho do .app, para o ícone; nil em processos sem app
     let memory: UInt64       // bytes (footprint, o mesmo da coluna "Memória" do Monitor de Atividade)
     let cpu: Double          // % de um núcleo desde a leitura anterior (pode passar de 100)
+    let diskRead: Double     // bytes/s lidos desde a leitura anterior
+    let diskWrite: Double    // bytes/s gravados
+    var disk: Double { diskRead + diskWrite }
 }
 
 /// Velocidade de rede de um app (todos os seus processos somados), em bytes por segundo.
@@ -63,9 +66,12 @@ final class ProcessSampler {
         let bundlePath: String?
         let footprint: UInt64
         let cpuNanos: UInt64
+        let diskRead: UInt64    // bytes lidos do disco desde que o processo começou
+        let diskWrite: UInt64
     }
 
     private var previous: [pid_t: UInt64] = [:] // tempo de CPU (ns) de cada pid na leitura anterior
+    private var previousDisk: [pid_t: (read: UInt64, write: UInt64)] = [:] // bytes de disco de cada pid
     private var previousTime: UInt64 = 0         // relógio (ns) da leitura anterior
     private let timebase: mach_timebase_info_data_t = {
         var t = mach_timebase_info_data_t()
@@ -80,24 +86,35 @@ final class ProcessSampler {
         let now = DispatchTime.now().uptimeNanoseconds
         let elapsed = previousTime > 0 ? Double(now - previousTime) : 0
 
-        var groups: [String: (name: String, path: String?, memory: UInt64, cpuDelta: UInt64)] = [:]
+        var groups: [String: (name: String, path: String?, memory: UInt64, cpuDelta: UInt64,
+                              readDelta: UInt64, writeDelta: UInt64)] = [:]
         var current: [pid_t: UInt64] = [:]
+        var currentDisk: [pid_t: (read: UInt64, write: UInt64)] = [:]
 
         for pid in allPIDs() where pid > 0 {
             guard let reading = read(pid) else { continue }
             current[pid] = reading.cpuNanos
             let delta = previous[pid].map { reading.cpuNanos >= $0 ? reading.cpuNanos - $0 : 0 } ?? 0
-            var group = groups[reading.key] ?? (reading.name, reading.bundlePath, 0, 0)
+            currentDisk[pid] = (reading.diskRead, reading.diskWrite)
+            let before = previousDisk[pid]
+            let readDelta = before.map { reading.diskRead >= $0.read ? reading.diskRead - $0.read : 0 } ?? 0
+            let writeDelta = before.map { reading.diskWrite >= $0.write ? reading.diskWrite - $0.write : 0 } ?? 0
+            var group = groups[reading.key] ?? (reading.name, reading.bundlePath, 0, 0, 0, 0)
             group.memory += reading.footprint
             group.cpuDelta += delta
+            group.readDelta += readDelta
+            group.writeDelta += writeDelta
             groups[reading.key] = group
         }
 
         previous = current
+        previousDisk = currentDisk
         previousTime = now
         return groups.values.map {
             AppUsage(name: $0.name, bundlePath: $0.path, memory: $0.memory,
-                     cpu: elapsed > 0 ? Double($0.cpuDelta) / elapsed * 100 : 0)
+                     cpu: elapsed > 0 ? Double($0.cpuDelta) / elapsed * 100 : 0,
+                     diskRead: elapsed > 0 ? Double($0.readDelta) / elapsed * 1e9 : 0,
+                     diskWrite: elapsed > 0 ? Double($0.writeDelta) / elapsed * 1e9 : 0)
         }
     }
 
@@ -178,7 +195,8 @@ final class ProcessSampler {
 
         let ticks = info.ri_user_time + info.ri_system_time
         let nanos = ticks * UInt64(timebase.numer) / UInt64(timebase.denom)
-        return Reading(key: key, name: name, bundlePath: bundle, footprint: info.ri_phys_footprint, cpuNanos: nanos)
+        return Reading(key: key, name: name, bundlePath: bundle, footprint: info.ri_phys_footprint, cpuNanos: nanos,
+                       diskRead: info.ri_diskio_bytesread, diskWrite: info.ri_diskio_byteswritten)
     }
 
     /// Chave de agrupamento e nome: o `.app` mais externo (junta os processos auxiliares do
