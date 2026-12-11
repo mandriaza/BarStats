@@ -34,7 +34,28 @@ check "$EN" 'Hot chip' "EN: alerta de temperatura"
 check "$EN" 'PRESS' "EN: rótulo PRESS"
 absent "$EN" 'Mostrar|Apps que|Configurações|Alertas|Pressão|Bateria|Disco|Sair|Desligado|ciclos' "EN: nenhum texto em português"
 absent "$PT" 'Show |Top apps|Settings|Quit|Battery:|Pressure' "PT: nenhum texto em inglês"
+# Cada linha de app tem o submenu com as 4 ações (Finder/Dock/BarStats e processos soltos só têm a do
+# Monitor de Atividade). A lista de memória sempre tem apps .app, então pelo menos uma linha completa.
+actions() { # actions "<texto>" "<Sair>" "<Forçar>" "<Finder>" "<Monitor>"
+    awk -v a="$2" -v b="$3" -v c="$4" -v d="$5" '
+        { t=$0; sub(/^ +/, "", t) }
+        t==a {s=1; next}
+        s==1 && t==b {s=2; next}
+        s==2 && t==c {s=3; next}
+        s==3 && t==d {n++}
+        {s=0}
+        END {exit n>0 ? 0 : 1}' <<<"$1"
+}
+if actions "$PT" "Sair" "Forçar encerramento…" "Mostrar no Finder" "Abrir o Monitor de Atividade"; then
+    echo "ok: PT: submenu das linhas com as 4 ações"; else echo "FALHOU: PT: submenu das linhas com as 4 ações"; FAIL=1; fi
+if actions "$EN" "Quit" "Force quit…" "Show in Finder" "Open Activity Monitor"; then
+    echo "ok: EN: submenu das linhas com as 4 ações"; else echo "FALHOU: EN: submenu das linhas com as 4 ações"; FAIL=1; fi
+absent "$EN" 'Forçar|Mostrar no Finder|Abrir o Monitor' "EN: ações sem texto em português"
+absent "$PT" 'Force quit|Show in Finder|Open Activity' "PT: ações sem texto em inglês"
 # Em Mac com bateria e sensores, as linhas aparecem; em Mac sem eles, somem (não é falha).
 if grep -q 'Bateria:' <<<"$PT"; then check "$PT" 'saúde [0-9]+%' "PT: saúde da bateria"; fi
 if grep -q 'Temperatura:' <<<"$PT"; then check "$PT" 'Temperatura: chip [0-9]+ °C \(máx\. [0-9]+ °C\)' "PT: temperatura do chip"; fi
+# A lista reordena a cada 2 s com o menu aberto: a ação tem de seguir o app que estava na linha ao abrir.
+ROWS=$("$BIN" --test-rows 2>&1) || { echo "$ROWS"; FAIL=1; }
+echo "$ROWS" | sed 's/^/rows: /'
 [ "$FAIL" = 0 ] && echo "TUDO OK" || { echo "HÁ FALHAS"; exit 1; }

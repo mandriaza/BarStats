@@ -66,7 +66,8 @@ Escolha o que aparece e como. De cima para baixo:
 - A energia mostra a potência da **CPU** de cada app em watts (`5,5 W`), a partir da energia que o macOS contabiliza por processo (`ri_energy_nj`); não inclui tela, GPU nem o resto do Mac, então é uma comparação entre apps, não o consumo total. Esconde quem gasta menos de 0,05 W.
 - A memória é a mesma da coluna "Memória" do Monitor de Atividade.
 - Só mede enquanto o menu está aberto, para não gastar nada no resto do tempo.
-- Clique num app para abrir o Monitor de Atividade.
+- Clique num app para abrir um submenu: **Encerrar** (encerra o app normalmente), **Forçar encerramento…** (pede confirmação e avisa que trabalho não salvo se perde), **Mostrar no Finder** e **Abrir o Monitor de Atividade**. O app é achado pelo caminho do `.app`, nunca por nome nem por pid solto.
+- As três primeiras ações só existem para apps `.app`, nunca para o BarStats, o Finder, o Dock ou a janela de login. Processos soltos só têm **Abrir o Monitor de Atividade**.
 
 <table align="center">
   <tr>
@@ -184,6 +185,7 @@ Swift puro com AppKit, sem dependências. O item da barra é um `NSStatusItem` c
 ```
 Sources/
 ├── App.swift          item da barra, menu, configurações, animação e início automático
+├── AppActions.swift   encerrar e forçar o encerramento de apps com segurança
 ├── Metrics.swift      leituras de CPU, GPU, memória, pressão e rede
 ├── TopApps.swift      consumo por app (processos somados ao .app de origem)
 ├── Gauge.swift        desenho do mini medidor

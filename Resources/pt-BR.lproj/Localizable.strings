@@ -89,3 +89,12 @@
 "SSD %@" = "SSD %@";
 "battery %@" = "bateria %@";
 "TEMP %d°" = "TEMP %d°";
+
+/* Ações nos apps das listas */
+"Force quit…" = "Forçar encerramento…";
+"Show in Finder" = "Mostrar no Finder";
+"Open Activity Monitor" = "Abrir o Monitor de Atividade";
+"Force quit “%@”?" = "Forçar o encerramento de “%@”?";
+"Unsaved work in this app will be lost." = "O trabalho não salvo neste app será perdido.";
+"Force Quit" = "Forçar encerramento";
+"Cancel" = "Cancelar";

@@ -8,14 +8,15 @@
 - **Feito:** v1.9.0 (2026-12-11): alertas configuráveis (CPU alta contínua e pouco espaço livre, além da pressão), em Configurações › Alertas; regras testadas isoladamente (12 casos). Alerta de rede fora do normal ficou de fora (exige medir apps o tempo todo).
 - **Feito:** v1.10.0 (2026-12-11): inglês e português (L("...") com chave em inglês, tabelas em `Resources/*.lproj`, `Tools/check-strings.py` no build). Capturas e banner ainda mostram a interface em português.
 - **Feito:** v1.11.0 (2026-12-11): temperaturas só leitura (chip, SSD e bateria; `TEMP` opcional na barra; alerta "Chip quente"), leitura de 8 sensores a ~5,5 ms; modo `--dump-menu` e `Tools/test-menu.sh` para testar o menu sem tela. Não verificado ao vivo: o chip subindo sob carga (carga de CPU recusada pelo usuário) e o alerta disparando.
-- **Próximo (estratégia contra o Stats, plano em `~/.claude/plans/nosso-principal-concorrente-hoje-elegant-fairy.md`):** 1.12.0 ações nos apps; 2.0.0 histórico (medir o custo antes). **Notarização/DMG/cask adiada por decisão do usuário até o app estar muito acima dos outros (sem conta Apple Developer por ora)** ; depois Atalhos/CLI, itens separados, Bluetooth, IP local, CPU por núcleo. Publicar comparação de desempenho com o Stats só com números medidos.
+- **Feito:** v1.12.0 (2026-12-11): ações nos apps (encerrar, forçar encerramento com confirmação, mostrar no Finder) em todas as listas; só para apps .app, nunca BarStats, Finder, Dock nem loginwindow.
+- **Próximo (estratégia contra o Stats, plano em `~/.claude/plans/nosso-principal-concorrente-hoje-elegant-fairy.md`):** 2.0.0 histórico (medir o custo antes). **Notarização/DMG/cask adiada por decisão do usuário até o app estar muito acima dos outros (sem conta Apple Developer por ora)** ; depois Atalhos/CLI, itens separados, Bluetooth, IP local, CPU por núcleo. Publicar comparação de desempenho com o Stats só com números medidos.
 
 ## Ideias para depois (decididas em 2026-12-11, em ordem)
 
 1. ~~Bateria e energia (v1.8.0)~~ feito.
 2. ~~Alertas configuráveis (v1.9.0)~~ feito (CPU alta contínua e pouco espaço livre; o alerta de rede fora do normal ficou de fora).
 3. **Histórico:** mini-gráfico das últimas horas no menu. Exige medir o tempo todo e muda a promessa de "não gasta nada fora do menu"; medir o custo antes. Candidato a 2.0.
-4. **Encerrar app pela lista:** "Encerrar" e "Forçar encerramento" ao clicar num app, com confirmação.
+4. ~~Encerrar app pela lista~~ feito (v1.12.0).
 
 ## Evitar por ora
 

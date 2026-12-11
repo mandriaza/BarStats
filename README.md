@@ -68,7 +68,8 @@ Choose what shows up and how. From top to bottom:
 - Energy shows each app's **CPU** power in watts (`5.5 W`), from the energy macOS accounts per process (`ri_energy_nj`); it excludes the display, the GPU and the rest of the Mac, so it compares apps rather than measuring total consumption. It hides anything under 0.05 W.
 - Memory is the same as the "Memory" column in Activity Monitor.
 - It only measures while the menu is open, so it costs nothing the rest of the time.
-- Click an app to open Activity Monitor.
+- Click an app to open a submenu: **Quit** (quits it normally), **Force quit…** (asks for confirmation and warns that unsaved work is lost), **Show in Finder** and **Open Activity Monitor**. The app is found by its `.app` path, never by name or bare pid.
+- The first three actions only exist for `.app` apps, never for BarStats, Finder, the Dock or the login window. Loose processes only get **Open Activity Monitor**.
 
 <table align="center">
   <tr>
@@ -186,6 +187,7 @@ Plain Swift with AppKit, no dependencies. The menu bar item is an `NSStatusItem`
 ```
 Sources/
 ├── App.swift           menu bar item, menu, settings, animation and login item
+├── AppActions.swift    quit and force quit apps safely
 ├── Metrics.swift       CPU, GPU, memory, pressure, network, disk and battery readings
 ├── TopApps.swift       usage per app (processes added to their source .app)
 ├── Gauge.swift         drawing of the tiny gauge

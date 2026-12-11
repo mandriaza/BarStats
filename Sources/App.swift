@@ -14,6 +14,12 @@ struct BarStatsApp {
             print(delegate.dumpMenu())
             exit(0)
         }
+        // Reproduz sem tela o cenário em que a lista reordena com o submenu de uma linha aberto.
+        if CommandLine.arguments.contains("--test-rows") {
+            let lines = delegate.testRowPinning()
+            print(lines.joined(separator: "\n"))
+            exit(lines.contains { $0.hasPrefix("FALHOU") } ? 1 : 0)
+        }
         app.delegate = delegate
         app.setActivationPolicy(.accessory) // sem ícone no Dock (reforça o LSUIElement)
         withExtendedLifetime(delegate) {
@@ -181,6 +187,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return lines.joined(separator: "\n")
     }
 
+    func testRowPinning() -> [String] {
+        var out: [String] = []
+        func check(_ ok: Bool, _ text: String) { out.append((ok ? "ok: " : "FALHOU: ") + text) }
+        func app(_ name: String, _ path: String, memory: UInt64) -> AppUsage {
+            AppUsage(name: name, bundlePath: path, memory: memory, cpu: 0, diskRead: 0, diskWrite: 0, watts: 0)
+        }
+        let calc = "/System/Applications/Calculator.app", notes = "/System/Applications/Notes.app"
+        let menu = buildMenu()
+        _ = menu
+        let row = memoryAppItems[0]
+        let quitItem = row.submenu!.items[0]
+
+        updateTopApps([app("Calculadora", calc, memory: 900), app("Notas", notes, memory: 100)], cpuReady: true)
+        check((row.representedObject as? RowApp)?.bundlePath == calc, "linha 1 começa com a Calculadora")
+        check(quitItem.parent === row, "o item do submenu enxerga a linha como pai")
+        check(rowApp(quitItem) == nil, "sem submenu aberto, nenhuma ação é aceita")
+
+        menuWillOpen(row.submenu!)
+        check(rowSubmenuOpen && pinnedRowApp?.bundlePath == calc, "ao abrir o submenu, fixa a Calculadora")
+        check(rowApp(quitItem)?.bundlePath == calc, "com tudo igual, a ação vale para a Calculadora")
+
+        updateTopApps([app("Notas", notes, memory: 900), app("Calculadora", calc, memory: 100)], cpuReady: true)
+        check((row.representedObject as? RowApp)?.bundlePath == calc, "com o submenu aberto, a lista NÃO reordena")
+
+        // Se mesmo assim a linha mudasse (falha do congelamento), a ação tem de ser recusada.
+        rowSubmenuOpen = false
+        updateTopApps([app("Notas", notes, memory: 900), app("Calculadora", calc, memory: 100)], cpuReady: true)
+        check((row.representedObject as? RowApp)?.bundlePath == notes, "sem congelar, a linha 1 vira Notas")
+        check(rowApp(quitItem) == nil, "linha mudou depois de fixar: a ação é RECUSADA (não atinge as Notas)")
+
+        menuDidClose(row.submenu!)
+        check(!rowSubmenuOpen, "ao fechar o submenu, a lista volta a atualizar")
+        menuWillOpen(row.submenu!)
+        check(rowApp(quitItem)?.bundlePath == notes, "reaberto, fixa as Notas e a ação vale para elas")
+        return out
+    }
+
     // MARK: Menu
 
     private func buildMenu() -> NSMenu {
@@ -232,6 +275,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func menuWillOpen(_ menu: NSMenu) {
+        if let row = rowItem(owning: menu) {
+            rowSubmenuOpen = true
+            pinnedRowApp = row.representedObject as? RowApp
+            return
+        }
         updateLoginItemState()
         syncSettingsItems()
         if menu === mainMenu {
@@ -242,6 +290,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func menuDidClose(_ menu: NSMenu) {
+        if rowItem(owning: menu) != nil { rowSubmenuOpen = false }
         if menu === mainMenu {
             menuIsOpen = false
             stopTopSampling()
@@ -258,8 +307,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(placeholder)
         }
         for _ in 0..<Self.topCount {
-            let item = NSMenuItem(title: "", action: #selector(openActivityMonitor(_:)), keyEquivalent: "")
-            item.target = self
+            let item = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+            item.submenu = buildRowActionsMenu()
             item.isHidden = true
             menu.addItem(item)
             items.append(item)
@@ -309,7 +358,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func updateNetApps(_ traffic: [AppTraffic]?) {
-        guard let traffic else { return } // primeira leitura: só serve de base
+        guard !rowSubmenuOpen, let traffic else { return } // primeira leitura: só serve de base
         let busy = traffic.filter { $0.total >= 100 }.sorted { $0.total > $1.total }.prefix(Self.topCount)
         netPlaceholder.title = L("No app using the network")
         netPlaceholder.isHidden = !busy.isEmpty
@@ -322,12 +371,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let app = rows[i]
             setRow(item, name: app.name,
                    value: "↓ \(speedText(app.down, padded: false))  ↑ \(speedText(app.up, padded: false))")
+            setActions(item, name: app.name, bundlePath: app.bundlePath)
             item.image = icon(for: app.bundlePath)
             item.isHidden = false
         }
     }
 
     private func updateTopApps(_ apps: [AppUsage], cpuReady: Bool) {
+        guard !rowSubmenuOpen else { return }
         let byMemory = apps.sorted { $0.memory > $1.memory }.prefix(Self.topCount)
         fill(memoryAppItems, with: Array(byMemory)) { memoryText($0.memory) }
 
@@ -368,6 +419,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             let app = apps[i]
             setRow(item, name: app.name, value: value(app), tabAt: 250)
+            setActions(item, name: app.name, bundlePath: app.bundlePath)
             item.image = icon(for: app.bundlePath)
             item.isHidden = false
         }
@@ -388,9 +440,83 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         bytes >= 1_073_741_824 ? "\(gb(bytes)) GB" : "\(bytes / 1_048_576) MB"
     }
 
-    @objc private func openActivityMonitor(_ sender: NSMenuItem) {
-        let url = URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app")
-        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+    // MARK: Ações nos apps das listas
+
+    /// O que a linha guarda em representedObject; o submenu lê de `sender.parent`.
+    private struct RowApp { let name: String; let bundlePath: String? }
+
+    /// Enquanto o submenu de uma linha está aberto a lista fica parada (senão ela reordena a cada
+    /// 2 s e o clique cairia em outro app) e o app da linha fica fixado aqui, na hora da abertura.
+    private var rowSubmenuOpen = false
+    private var pinnedRowApp: RowApp?
+
+    /// A linha dona deste menu, se ele for o submenu de ações de uma linha de app.
+    private func rowItem(owning menu: NSMenu) -> NSMenuItem? {
+        menu.supermenu?.items.first { $0.submenu === menu && $0.representedObject is RowApp }
+    }
+
+    private func buildRowActionsMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        menu.delegate = self
+        for (title, action) in [(L("Quit"), #selector(rowQuit(_:))),
+                                (L("Force quit…"), #selector(rowForceQuit(_:))),
+                                (L("Show in Finder"), #selector(rowShowInFinder(_:))),
+                                (L("Open Activity Monitor"), #selector(rowOpenActivityMonitor(_:)))] {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            item.target = self
+            menu.addItem(item)
+        }
+        return menu
+    }
+
+    /// Guarda o app na linha e mostra só as ações permitidas para ele.
+    private func setActions(_ row: NSMenuItem, name: String, bundlePath: String?) {
+        row.representedObject = RowApp(name: name, bundlePath: bundlePath)
+        let bundleID = bundlePath.flatMap { Bundle(path: $0)?.bundleIdentifier }
+        let allowed = AppActions.allowed(bundlePath: bundlePath, bundleID: bundleID,
+                                         ownBundleID: Bundle.main.bundleIdentifier,
+                                         ownBundlePath: Bundle.main.bundlePath)
+        guard let items = row.submenu?.items, items.count == 4 else { return }
+        for (item, action) in zip(items, AppActions.Action.allCases) { item.isHidden = !allowed.contains(action) }
+    }
+
+    /// App da linha cujo submenu contém `sender`; nil se não puder ser encerrado.
+    private func rowApp(_ sender: NSMenuItem) -> RowApp? {
+        // O app fixado ao abrir o submenu e o da linha têm de ser o mesmo; se divergirem, recusa.
+        guard let app = pinnedRowApp, let path = app.bundlePath,
+              let live = sender.parent?.representedObject as? RowApp, live.bundlePath == path else { return nil }
+        let bundleID = Bundle(path: path)?.bundleIdentifier
+        let ok = AppActions.allowed(bundlePath: path, bundleID: bundleID, ownBundleID: Bundle.main.bundleIdentifier,
+                                    ownBundlePath: Bundle.main.bundlePath)
+        return ok.contains(.quit) ? app : nil
+    }
+
+    @objc private func rowQuit(_ sender: NSMenuItem) {
+        guard let app = rowApp(sender), let path = app.bundlePath else { return }
+        AppActions.quit(bundlePath: path)
+    }
+
+    @objc private func rowForceQuit(_ sender: NSMenuItem) {
+        guard let app = rowApp(sender), let path = app.bundlePath else { return }
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = L("Force quit “%@”?", app.name)
+        alert.informativeText = L("Unsaved work in this app will be lost.")
+        let force = alert.addButton(withTitle: L("Force Quit"))
+        force.hasDestructiveAction = true
+        alert.addButton(withTitle: L("Cancel"))
+        NSApp.activate()
+        if alert.runModal() == .alertFirstButtonReturn { AppActions.forceQuit(bundlePath: path) }
+    }
+
+    @objc private func rowShowInFinder(_ sender: NSMenuItem) {
+        guard let app = rowApp(sender), let path = app.bundlePath else { return }
+        AppActions.showInFinder(bundlePath: path)
+    }
+
+    @objc private func rowOpenActivityMonitor(_ sender: NSMenuItem) {
+        AppActions.openActivityMonitor()
     }
 
     private func updateLoginItemState() {
