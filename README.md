@@ -85,11 +85,15 @@ Tudo fica no próprio menu e vale na hora:
 
 <p align="center"><img src="docs/screenshots/configuracoes.png" width="344" alt="Submenu de configurações"></p>
 
-### Aviso de pressão crítica
+### Alertas
 
-- Ligue **Avisar quando a pressão ficar crítica** para receber uma notificação do macOS quando a memória apertar.
-- Avisa ao entrar em pressão crítica e repete no máximo a cada 10 minutos enquanto continuar assim; oscilar entre aviso e crítica não gera avisos repetidos.
+Em **Configurações › Alertas** há três avisos por notificação do macOS, todos desligados de início:
+
+- **Avisar quando a pressão ficar crítica:** avisa ao entrar em pressão crítica e repete no máximo a cada 10 minutos enquanto continuar assim; oscilar entre aviso e crítica não gera avisos repetidos.
+- **CPU alta por vários minutos:** escolha entre 70%, 80% ou 90% por 5 minutos, ou 90% por 10 minutos (média de todos os núcleos). A contagem só zera se o uso ficar abaixo do limite por mais de 30 segundos ou se o Mac dormir; depois de avisar, repete no máximo a cada 30 minutos.
+- **Pouco espaço livre no disco:** avisa quando restarem menos de 5, 10, 20 ou 50 GB (o "disponível" do Finder), conferindo uma vez por minuto, e repete no máximo a cada 6 horas.
 - **Testar notificação** confere na hora se as notificações estão liberadas.
+- Não há alerta de rede fora do normal: ele exigiria medir o tráfego de cada app o tempo todo, e o BarStats só mede com o menu aberto.
 
 > As capturas usam dados de demonstração.
 
@@ -97,7 +101,7 @@ Tudo fica no próprio menu e vale na hora:
 
 - Tudo é lido localmente, de contadores do próprio macOS. O app não acessa a internet nem envia nada.
 - A lista de apps só lê nomes e consumo dos processos do seu usuário, e só com o menu aberto.
-- Nenhuma permissão especial é necessária. As notificações só são pedidas se você ligar o aviso de pressão crítica.
+- Nenhuma permissão especial é necessária. As notificações só são pedidas se você ligar algum dos alertas.
 
 ## Desempenho
 
@@ -168,7 +172,7 @@ Sources/
 ├── TopApps.swift      consumo por app (processos somados ao .app de origem)
 ├── Gauge.swift        desenho do mini medidor
 ├── Settings.swift     opções guardadas no UserDefaults
-├── AlertPolicy.swift  regra do aviso de pressão crítica
+├── AlertPolicy.swift  regras dos alertas (pressão, CPU contínua, espaço livre)
 └── Notifier.swift     notificações do macOS
 Tools/                 geradores do ícone e do banner, script de medição
 ```

@@ -32,6 +32,8 @@ final class Settings {
         static let spacing = "espacamento"
         static let interval = "intervalo"
         static let alertCritical = "avisarPressaoCritica"
+        static let alertCPU = "alertaCPU"
+        static let alertDiskGB = "alertaDiscoGB"
         static let style = "estilo"
         static let gaugeShowsNumber = "mostrarNumeroMedidor"
         static let gaugeColored = "medidorColorido"
@@ -57,6 +59,8 @@ final class Settings {
             Key.spacing: Spacing.normal.rawValue,
             Key.interval: Settings.defaultInterval,
             Key.alertCritical: false,
+            Key.alertCPU: 0,
+            Key.alertDiskGB: 0,
             Key.style: BarStyle.text.rawValue,
             Key.gaugeShowsNumber: true,
             Key.gaugeColored: true,
@@ -135,6 +139,24 @@ final class Settings {
             return Settings.intervals.contains(v) ? v : Settings.defaultInterval
         }
         set { defaults.set(newValue, forKey: Key.interval) }
+    }
+
+    /// Opções do alerta de CPU alta contínua: (limite em %, minutos).
+    static let cpuAlertOptions: [(percent: Double, minutes: Int)] = [(70, 5), (80, 5), (90, 5), (90, 10)]
+    /// Opções do alerta de pouco espaço livre, em GB.
+    static let diskAlertOptions: [Int] = [5, 10, 20, 50]
+
+    /// Opção escolhida do alerta de CPU: 0 = desligado, n = `cpuAlertOptions[n - 1]`.
+    var alertCPU: Int {
+        get { min(max(defaults.integer(forKey: Key.alertCPU), 0), Settings.cpuAlertOptions.count) }
+        set { defaults.set(newValue, forKey: Key.alertCPU) }
+    }
+
+    /// Limite do alerta de espaço livre em GB; 0 = desligado.
+    var alertDiskGB: Int {
+        get { Settings.diskAlertOptions.contains(defaults.integer(forKey: Key.alertDiskGB))
+            ? defaults.integer(forKey: Key.alertDiskGB) : 0 }
+        set { defaults.set(newValue, forKey: Key.alertDiskGB) }
     }
 
     var alertCritical: Bool {

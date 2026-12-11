@@ -67,6 +67,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let alertItem = NSMenuItem(title: "Avisar quando a pressão ficar crítica", action: nil, keyEquivalent: "")
     private let testNotificationItem = NSMenuItem(title: "Testar notificação", action: nil, keyEquivalent: "")
     private var alertPolicy = AlertPolicy()
+    private var cpuPolicy = SustainedAlertPolicy(threshold: 90, duration: 300)
+    private var diskPolicy = LowSpaceAlertPolicy(limitBytes: 0)
+    private var lastDiskCheck = Date.distantPast
+    private var cpuAlertItems: [NSMenuItem] = []
+    private var diskAlertItems: [NSMenuItem] = []
     private var intervalItems: [NSMenuItem] = []
     private var spacingItems: [NSMenuItem] = []
     private var lastSnapshot: SystemSnapshot?
@@ -100,6 +105,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             try? InicioAutomatico.setEnabled(true)
             UserDefaults.standard.set(true, forKey: chave)
         }
+
+        // Remonta os alertas de CPU e disco a partir do que ficou gravado.
+        if settings.alertCPU > 0 {
+            let o = Settings.cpuAlertOptions[settings.alertCPU - 1]
+            cpuPolicy = SustainedAlertPolicy(threshold: o.percent, duration: Double(o.minutes) * 60)
+        }
+        diskPolicy = LowSpaceAlertPolicy(limitBytes: UInt64(settings.alertDiskGB) * 1_000_000_000)
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.font = barFont
@@ -407,14 +419,53 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(spacingParent)
         menu.addItem(.separator())
 
+        let alertsParent = NSMenuItem(title: "Alertas", action: nil, keyEquivalent: "")
+        alertsParent.submenu = buildAlertsMenu()
+        menu.addItem(alertsParent)
+
+        syncSettingsItems()
+        return menu
+    }
+
+    private func buildAlertsMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
         alertItem.target = self
         alertItem.action = #selector(toggleAlert(_:))
         menu.addItem(alertItem)
+
+        let cpuParent = NSMenuItem(title: "CPU alta por vários minutos", action: nil, keyEquivalent: "")
+        let cpuMenu = NSMenu()
+        cpuMenu.autoenablesItems = false
+        let cpuTitles = ["Desligado"] + Settings.cpuAlertOptions.map { "A partir de \(Int($0.percent))% por \($0.minutes) min" }
+        for (i, title) in cpuTitles.enumerated() {
+            let item = NSMenuItem(title: title, action: #selector(chooseCPUAlert(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = i
+            cpuMenu.addItem(item)
+            cpuAlertItems.append(item)
+        }
+        cpuParent.submenu = cpuMenu
+        menu.addItem(cpuParent)
+
+        let diskParent = NSMenuItem(title: "Pouco espaço livre no disco", action: nil, keyEquivalent: "")
+        let diskMenu = NSMenu()
+        diskMenu.autoenablesItems = false
+        let diskTitles = ["Desligado"] + Settings.diskAlertOptions.map { "Menos de \($0) GB livres" }
+        for (i, title) in diskTitles.enumerated() {
+            let item = NSMenuItem(title: title, action: #selector(chooseDiskAlert(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = i
+            diskMenu.addItem(item)
+            diskAlertItems.append(item)
+        }
+        diskParent.submenu = diskMenu
+        menu.addItem(diskParent)
+
+        menu.addItem(.separator())
         testNotificationItem.target = self
         testNotificationItem.action = #selector(testNotification(_:))
         menu.addItem(testNotificationItem)
-
-        syncSettingsItems()
         return menu
     }
 
@@ -435,6 +486,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         colorItem.isEnabled = settings.showPressure
         alertItem.state = settings.alertCritical ? .on : .off
+        for (i, item) in cpuAlertItems.enumerated() { item.state = i == settings.alertCPU ? .on : .off }
+        let diskIndex = Settings.diskAlertOptions.firstIndex(of: settings.alertDiskGB).map { $0 + 1 } ?? 0
+        for (i, item) in diskAlertItems.enumerated() { item.state = i == diskIndex ? .on : .off }
 
         showLabelsItem.state = settings.showLabels ? .on : .off
         gaugeNumberItem.state = settings.gaugeShowsNumber ? .on : .off
@@ -498,11 +552,78 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    /// Liga um alerta só se o macOS deixar notificar; senão mostra como ativar e mantém desligado.
+    private func enableAlert(_ apply: @escaping @MainActor () -> Void) {
+        Task { @MainActor in
+            if await Notifier.authorize() {
+                apply()
+            } else {
+                showNotificationsDisabledAlert()
+            }
+            syncSettingsItems()
+        }
+    }
+
+    @objc private func chooseCPUAlert(_ sender: NSMenuItem) {
+        guard let option = sender.representedObject as? Int else { return }
+        let apply: @MainActor () -> Void = { [self] in
+            settings.alertCPU = option
+            cpuPolicy.reset()
+            if option > 0 {
+                let o = Settings.cpuAlertOptions[option - 1]
+                cpuPolicy = SustainedAlertPolicy(threshold: o.percent, duration: Double(o.minutes) * 60)
+            }
+        }
+        if option == 0 { apply(); syncSettingsItems() } else { enableAlert(apply) }
+    }
+
+    @objc private func chooseDiskAlert(_ sender: NSMenuItem) {
+        guard let index = sender.representedObject as? Int else { return }
+        let gb = index == 0 ? 0 : Settings.diskAlertOptions[index - 1]
+        let apply: @MainActor () -> Void = { [self] in
+            settings.alertDiskGB = gb
+            diskPolicy = LowSpaceAlertPolicy(limitBytes: UInt64(gb) * 1_000_000_000)
+            lastDiskCheck = .distantPast // confere já na próxima leitura
+        }
+        if gb == 0 { apply(); syncSettingsItems() } else { enableAlert(apply) }
+    }
+
+    /// CPU alta contínua: avisa depois do tempo escolhido acima do limite.
+    private func checkCPUAlert(_ cpu: Double) {
+        let option = settings.alertCPU
+        guard option > 0, cpuPolicy.shouldNotify(value: cpu, at: Date()) else { return }
+        let o = Settings.cpuAlertOptions[option - 1]
+        Task { @MainActor in
+            await Notifier.send(
+                title: "CPU alta há \(o.minutes) minutos",
+                body: "O uso está em \(pct(cpu))%. Abra o menu do BarStats para ver quais apps mais usam CPU.")
+        }
+    }
+
+    /// Espaço livre: confere uma vez por minuto (não precisa de mais, e a leitura do volume é mais cara).
+    private func checkDiskAlert() {
+        let gb = settings.alertDiskGB
+        let now = Date()
+        guard gb > 0, now.timeIntervalSince(lastDiskCheck) >= 60 else { return }
+        lastDiskCheck = now
+        let keys: Set<URLResourceKey> = [.volumeAvailableCapacityForImportantUsageKey]
+        guard let free = try? URL(fileURLWithPath: "/").resourceValues(forKeys: keys)
+            .volumeAvailableCapacityForImportantUsage, free >= 0 else { return }
+        diskPolicy.limitBytes = UInt64(gb) * 1_000_000_000
+        guard diskPolicy.shouldNotify(freeBytes: UInt64(free), at: now) else { return }
+        let text = "\(self.gb(UInt64(free))) GB"
+        Task { @MainActor in
+            await Notifier.send(
+                title: "Pouco espaço livre no disco",
+                body: "Restam \(text) livres. Libere espaço para o Mac não ficar lento.")
+        }
+    }
+
     @objc private func testNotification(_ sender: NSMenuItem) {
         Task { @MainActor in
             let ok = await Notifier.send(
                 title: "BarStats: teste",
-                body: "Assim você será avisado quando a pressão da memória ficar crítica.")
+                body: "Assim você será avisado quando um dos alertas ligados disparar.")
             if !ok { showNotificationsDisabledAlert() }
         }
     }
@@ -631,6 +752,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         startNeedleAnimation(to: s)
         updateBar(force: false)
         checkCriticalAlert(s.pressure)
+        checkCPUAlert(s.cpu)
+        checkDiskAlert()
         if menuIsOpen { updateMenuItems(s) }
     }
 
