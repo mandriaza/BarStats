@@ -107,3 +107,17 @@
 "Nothing unusual in this period." = "Nothing unusual in this period.";
 "Local IP: %@" = "Local IP: %@";
 "Bluetooth: %@" = "Bluetooth: %@";
+"History" = "History";
+"History is turned off" = "History is turned off";
+"Last 24 hours" = "Last 24 hours";
+"Memory" = "Memory";
+"Network (download)" = "Network (download)";
+"Disk (write)" = "Disk (write)";
+"Chip temperature" = "Chip temperature";
+"%@ (max %@)" = "%@ (max %@)";
+"No data yet" = "No data yet";
+"Keep history" = "Keep history";
+"Clear history…" = "Clear history…";
+"Clear the history?" = "Clear the history?";
+"The saved metrics will be deleted. BarStats starts recording again right away." = "The saved metrics will be deleted. BarStats starts recording again right away.";
+"Clear" = "Clear";

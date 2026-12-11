@@ -84,3 +84,25 @@ salto e dos blocos de memória batem), não foi confirmado com rastro de pilha.
 
 Não concluído: animar o ponteiro com Core Animation, para o app não acordar a cada quadro. O
 experimento foi interrompido antes de dar resultado.
+
+## Histórico (v2.0.0)
+
+O histórico amostra CPU, GPU, memória, rede, disco e temperatura do chip a cada 10 s, também com o
+menu fechado, e guarda até 7 dias em `~/Library/Application Support/BarStats/history.json`.
+
+| Operação | Custo (Apple silicon) |
+|---|---|
+| Adicionar uma amostra | 0,3 µs |
+| Montar a série de 24 h dos gráficos | 0,1 ms |
+| Gravar o arquivo | cerca de 16 ms no máximo, a cada 5 min (≈0,005% de CPU somado) |
+| Memória extra | cerca de 1,1 MB |
+| Timer novo | nenhum |
+| Desenhar os gráficos | só quando o submenu Histórico abre |
+
+Método: dados sintéticos de 7 dias (amostras a cada 10 s, com as camadas de 10 s, 1 min e 10 min),
+medindo cada operação isoladamente num Mac com chip Apple. Não é uma medição de uso real de uma
+máquina ao longo de uma semana.
+
+Limites conhecidos: os gráficos têm janela fixa de 24 h; o app mais ativo só é registrado quando a
+lista de processos está sendo medida (menu aberto); o resumo de "pressão crítica" usa 80% como
+limiar.

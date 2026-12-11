@@ -94,6 +94,7 @@ struct HistoryRecord: Codable, Sendable, Equatable {
     fileprivate var isSane: Bool {
         [cpu, cpuPeak, ram, pres, down, up, dr, dw].allSatisfy { $0.isFinite }
             && (gpu?.isFinite ?? true) && (temp?.isFinite ?? true) && n >= 1
+            && t >= 0 && t <= 4_102_444_800 // 2100: evita estouro de aritmética com arquivo adulterado
     }
 
     /// Média ponderada por `n`; opcionais ignoram nil; pico de CPU é o máximo; o app é o da maior CPU.
@@ -263,10 +264,12 @@ final class HistoryStore {
     /// Grava de forma atômica (arquivo temporário + troca). Retorna false se falhou.
     @discardableResult
     func save(now: Date = Date()) -> Bool {
-        guard let url = fileURL, let data = encoded() else { return false }
+        guard let url = fileURL, count > 0, let data = encoded() else { return false }
         do {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try data.write(to: url, options: .atomic)
+            // O arquivo guarda nomes de apps (comportamento de uso): só o usuário lê.
+            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
             lastSave = now; dirty = false
             return true
         } catch { return false }
@@ -290,7 +293,9 @@ final class HistoryStore {
               let model = try? JSONDecoder().decode(FileModel.self, from: data),
               model.version == Self.currentVersion else { return }
         func clean(_ a: [HistoryRecord], step: Int, cap: Int) -> [HistoryRecord] {
-            var out = a.filter { $0.isSane }
+            // Descarta também datas no futuro (relógio errado): senão as amostras novas seriam ignoradas.
+            let limit = Int(now.timeIntervalSince1970) + 300
+            var out = a.filter { $0.isSane && $0.t <= limit }
             for i in out.indices { out[i].step = TimeInterval(step) }
             out.sort { $0.t < $1.t }
             return Array(out.suffix(cap))

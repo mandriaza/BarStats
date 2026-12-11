@@ -57,9 +57,16 @@ Escolha o que aparece e como. De cima para baixo:
 - **CPU por núcleo**: uma linha abaixo de CPU com a carga de cada núcleo. **E** é eficiência e **P** é desempenho (chip Apple).
 - **IP local**: linha como `IP local: 192.168.0.29 (Wi-Fi)`, com o IPv4 ou, se não houver, o IPv6 global. É lido localmente, sem internet: o BarStats nunca consulta o IP público.
 - **Bluetooth**: a bateria de teclados, mouses e trackpads conectados que a expõem ao macOS pelo IOKit, sem pedir permissão de Bluetooth. A linha some se não houver nenhum. Limitação: dispositivos que só expõem a bateria por GATT (alguns teclados Logitech) e talvez AirPods não aparecem; ainda não conferido com Magic Mouse e Magic Keyboard.
-- Atalhos para as listas de apps, as configurações, **Abrir ao iniciar o Mac** e **Sair** (⌘Q).
+- Atalhos para o **Histórico**, as listas de apps, as configurações, **Abrir ao iniciar o Mac** e **Sair** (⌘Q).
 
 <p align="center"><img src="docs/screenshots/menu.png" width="845" alt="Menu do BarStats aberto, com os detalhes de CPU, GPU, memória, pressão e rede"></p>
+
+### Histórico
+
+- O BarStats amostra CPU, GPU, memória, rede, disco e temperatura do chip **a cada 10 segundos, mesmo com o menu fechado**, e guarda até 7 dias no seu Mac, em `~/Library/Application Support/BarStats/history.json` (cerca de 0,7 a 0,8 MB). Os dados antigos ficam com menos detalhe: 10 segundos nas últimas 6 horas, médias de 1 minuto até 48 horas e de 10 minutos até 7 dias.
+- Abra **Histórico** no menu para ver resumos em linguagem simples das últimas 24 horas (CPU alta de uma hora a outra e o app por trás, pressão de memória crítica, picos de temperatura) e gráficos de CPU, memória, download da rede, gravação no disco e temperatura do chip.
+- Nada sai do Mac. Desligue **Guardar histórico** em Configurações para parar de gravar e apagar o arquivo, ou use **Apagar histórico…** para limpá-lo.
+- Limites: os gráficos sempre mostram uma janela fixa de 24 horas. O app mais ativo só é registrado enquanto as listas de apps estão sendo medidas (menu aberto), e o resumo usa 80% como limiar para a pressão de memória crítica.
 
 ### Apps que mais consomem
 
@@ -68,7 +75,7 @@ Escolha o que aparece e como. De cima para baixo:
 - O disco mostra a **atividade** de cada app, a leitura e a gravação por segundo (`↓ 8 KB/s  ↑ 189 MB/s`), como a aba Disco do Monitor de Atividade; não é o espaço que o app ocupa. Esconde quem faz menos de 1 KB/s. Um programa que abre e fecha entre duas leituras pode não aparecer. O espaço livre aparece na linha **Disco** do topo do menu.
 - A energia mostra a potência da **CPU** de cada app em watts (`5,5 W`), a partir da energia que o macOS contabiliza por processo (`ri_energy_nj`); não inclui tela, GPU nem o resto do Mac, então é uma comparação entre apps, não o consumo total. Esconde quem gasta menos de 0,05 W.
 - A memória é a mesma da coluna "Memória" do Monitor de Atividade.
-- Só mede enquanto o menu está aberto, para não gastar nada no resto do tempo.
+- As listas de apps só medem enquanto o menu está aberto, para não gastar nada no resto do tempo.
 - Clique num app para abrir um submenu: **Encerrar** (encerra o app normalmente), **Forçar encerramento…** (pede confirmação e avisa que trabalho não salvo se perde), **Mostrar no Finder** e **Abrir o Monitor de Atividade**. O app é achado pelo caminho do `.app`, nunca por nome nem por pid solto.
 - As três primeiras ações só existem para apps `.app`, nunca para o BarStats, o Finder, o Dock ou a janela de login. Processos soltos só têm **Abrir o Monitor de Atividade**.
 
@@ -89,6 +96,7 @@ Tudo fica no próprio menu e vale na hora:
 - Colorir a pressão, mostrar rótulos, estilo (Texto ou Medidor), número no medidor, medidor colorido.
 - Animar ponteiro e animar números.
 - Intervalo de atualização e espaçamento (normal ou compacto).
+- **Guardar histórico** (ligado por padrão): desligar para de gravar e apaga o arquivo. **Apagar histórico…** limpa o que já foi guardado.
 
 <p align="center"><img src="docs/screenshots/configuracoes.png" width="344" alt="Submenu de configurações"></p>
 
@@ -101,16 +109,16 @@ Em **Configurações › Alertas** há quatro avisos por notificação do macOS,
 - **Chip quente:** avisa quando o sensor mais quente do chip fica em 85 °C ou 90 °C por 3 minutos, ou em 95 °C por 1 minuto. O macOS começa a reduzir o desempenho perto de 100 °C. Lê os sensores a cada 10 segundos e repete no máximo a cada 30 minutos.
 - **Pouco espaço livre no disco:** avisa quando restarem menos de 5, 10, 20 ou 50 GB (o "disponível" do Finder), conferindo uma vez por minuto, e repete no máximo a cada 6 horas.
 - **Testar notificação** confere na hora se as notificações estão liberadas.
-- Não há alerta de rede fora do normal: ele exigiria medir o tráfego de cada app o tempo todo, e o BarStats só mede com o menu aberto.
+- Não há alerta de rede fora do normal: ele exigiria medir o tráfego de cada app o tempo todo, e as listas de apps só medem com o menu aberto.
 
 > As capturas usam dados de demonstração.
 
 ### Temperaturas
 
-- O menu mostra a temperatura do chip (média de uma amostra dos sensores do chip, mais o sensor mais quente), do SSD e da bateria. Lê ao abrir o menu.
+- O menu mostra a temperatura do chip (média de uma amostra dos sensores do chip, mais o sensor mais quente), do SSD e da bateria. Lê ao abrir o menu e, com o histórico ligado, a cada 10 segundos.
 - Vêm da interface de sensores do chip Apple, que a Apple não documenta. Os nomes dos sensores mudam de um chip para outro e podem mudar com o macOS; num Mac em que nada for encontrado, as linhas simplesmente somem.
 - É **só leitura**: o BarStats nunca controla as ventoinhas nem escreve no hardware.
-- Uma leitura leva cerca de 5 ms (lê 8 dos ~47 sensores que o Mac expõe, porque cada um custa de 1 a 2 ms). Com `TEMP` na barra ou o alerta ligado, lê a cada 10 segundos, o que dá cerca de 0,05% de um núcleo.
+- Uma leitura leva cerca de 5 ms (lê 8 dos ~47 sensores que o Mac expõe, porque cada um custa de 1 a 2 ms). Com `TEMP` na barra, o alerta ou o histórico ligados, lê a cada 10 segundos, o que dá cerca de 0,05% de um núcleo.
 
 ### Linha de comando
 
@@ -124,6 +132,7 @@ Em **Configurações › Alertas** há quatro avisos por notificação do macOS,
 
 - Tudo é lido localmente, de contadores do próprio macOS. O app não acessa a internet nem envia nada.
 - A lista de apps só lê nomes e consumo dos processos do seu usuário, e só com o menu aberto.
+- O histórico fica só no seu Mac, em `~/Library/Application Support/BarStats/history.json`, e nunca é enviado para lugar nenhum. Ele registra o app mais ativo apenas enquanto as listas de apps estão sendo medidas. Para apagar, desligue **Guardar histórico** em Configurações (isso também apaga o arquivo) ou use **Apagar histórico…**.
 - Nenhuma permissão especial é necessária. As notificações só são pedidas se você ligar algum dos alertas.
 
 ## Desempenho
@@ -142,6 +151,12 @@ Resumo num Mac com chip Apple:
 - Animação a 12 quadros por segundo, curta e só quando o valor muda de forma visível.
 - Para gastar o mínimo: estilo Texto, sem animações e intervalo maior.
 
+Histórico (v2.0.0), medido em Apple silicon com 7 dias de dados sintéticos:
+
+- Adicionar uma amostra custa 0,3 µs; montar a série de 24 horas dos gráficos, 0,1 ms.
+- Gravar o arquivo custa no máximo cerca de 16 ms, a cada 5 minutos (cerca de 0,005% de CPU somado).
+- Cerca de 1,1 MB de memória extra. Não há timer novo, e os gráficos só são desenhados quando o submenu Histórico abre.
+
 Tabelas completas, método e o que foi testado e descartado em [docs/desempenho.md](docs/desempenho.md).
 
 ## Instalação
@@ -159,12 +174,13 @@ Para mudar a posição na barra, segure **⌘ (Command)** e arraste o BarStats.
 
 ### Desinstalar
 
-No menu do app, desmarque **Abrir ao iniciar o Mac** e clique em **Sair**. Depois apague o app e o LaunchAgent de reserva, se existir:
+No menu do app, desmarque **Abrir ao iniciar o Mac** e clique em **Sair**. Depois apague o app, o LaunchAgent de reserva (se existir) e o histórico:
 
 ```sh
 pkill -x BarStats || true
 rm -rf ~/Applications/BarStats.app   # ou /Applications/BarStats.app
 rm -f ~/Library/LaunchAgents/br.local.barstats.plist
+rm -rf "$HOME/Library/Application Support/BarStats"   # histórico
 ```
 
 ## Compilar do código
@@ -200,6 +216,8 @@ Sources/
 ├── Metrics.swift      leituras de CPU, GPU, memória, pressão e rede
 ├── TopApps.swift      consumo por app (processos somados ao .app de origem)
 ├── Gauge.swift        desenho do mini medidor
+├── History.swift      amostras a cada 10 s e o arquivo do histórico de 7 dias
+├── HistoryChart.swift gráficos do histórico
 ├── Settings.swift     opções guardadas no UserDefaults
 ├── AlertPolicy.swift  regras dos alertas (pressão, CPU contínua, espaço livre)
 ├── Notifier.swift     notificações do macOS
@@ -225,6 +243,7 @@ De onde vêm os números:
 - **Temperaturas**: `Product` e eventos de temperatura dos serviços HID de sensores (página de uso `0xff00`, uso 5); sensores `tdie` para o chip, `NAND` para o SSD e `gas gauge battery` para a bateria. Valores fora de 0 a 130 °C são descartados.
 - **Rede**: bytes recebidos e enviados das interfaces físicas `en*`, sem loopback nem VPN, para não contar o mesmo tráfego duas vezes.
 - **Início automático**: `SMAppService.mainApp` (Ajustes do Sistema › Geral › Itens de Início); se o registro falhar, um LaunchAgent em `~/Library/LaunchAgents/br.local.barstats.plist`.
+- **Histórico**: as leituras gerais, amostradas a cada 10 segundos e gravadas em `history.json` no máximo a cada 5 minutos; os períodos antigos ficam como médias em passos mais largos.
 
 ## Roteiro
 

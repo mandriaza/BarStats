@@ -57,6 +57,39 @@ if grep -q 'Bateria:' <<<"$PT"; then check "$PT" 'saúde [0-9]+%' "PT: saúde da
 if grep -q 'Temperatura:' <<<"$PT"; then check "$PT" 'Temperatura: chip [0-9]+ °C \(máx\. [0-9]+ °C\)' "PT: temperatura do chip"; fi
 check "$PT" '^ +E [0-9 ]+ +· +P [0-9 ]+$' "PT: carga por núcleo (E e P)"
 if grep -q 'IP local:' <<<"$PT"; then check "$PT" 'IP local: [0-9a-f.:]+ \(' "PT: IP local"; check "$EN" 'Local IP: ' "EN: Local IP"; absent "$EN" 'IP local' "EN: sem IP local em português"; fi
+# Histórico (dados sintéticos só em memória): resumos e títulos dos gráficos, nos dois idiomas.
+check "$PT" '^  Histórico$' "PT: item Histórico"
+check "$PT" 'Últimas 24 horas' "PT: título do resumo"
+check "$PT" 'A CPU ficou acima de 80% de ' "PT: resumo de CPU alta"
+check "$PT" 'principalmente por causa de Safari' "PT: resumo cita o app"
+check "$PT" '\[chart\] CPU  [0-9]+% \(máx\. [0-9]+%\)' "PT: gráfico de CPU"
+check "$PT" '\[chart\] Memória  [0-9]+,[0-9] GB \(máx\.' "PT: gráfico de memória"
+check "$PT" '\[chart\] Rede \(download\)' "PT: gráfico de rede"
+check "$PT" '\[chart\] Disco \(escrita\)' "PT: gráfico de disco"
+check "$PT" '\[chart\] Temperatura do chip  [0-9]+ °C \(máx\. 84 °C\)' "PT: gráfico de temperatura"
+check "$PT" 'Guardar histórico' "PT: configuração Guardar histórico"
+check "$PT" 'Apagar histórico…' "PT: item Apagar histórico"
+check "$EN" '^  History$' "EN: item History"
+check "$EN" 'Last 24 hours' "EN: título do resumo"
+check "$EN" 'CPU stayed above 80% from ' "EN: resumo de CPU alta"
+check "$EN" 'mostly because of Safari' "EN: resumo cita o app"
+check "$EN" '\[chart\] CPU  [0-9]+% \(max [0-9]+%\)' "EN: gráfico de CPU"
+check "$EN" '\[chart\] Memory  [0-9]+\.[0-9] GB \(max' "EN: gráfico de memória"
+check "$EN" '\[chart\] Network \(download\)' "EN: gráfico de rede"
+check "$EN" '\[chart\] Disk \(write\)' "EN: gráfico de disco"
+check "$EN" '\[chart\] Chip temperature  [0-9]+ °C \(max 84 °C\)' "EN: gráfico de temperatura"
+check "$EN" 'Keep history' "EN: Keep history"
+check "$EN" 'Clear history…' "EN: Clear history"
+absent "$EN" 'Histórico|Últimas 24|Apagar histórico|Guardar histórico|Rede \(|Memória  ' "EN: histórico sem texto em português"
+absent "$PT" 'Last 24 hours|Keep history|Clear history|Chip temperature|Network \(|Disk \(write' "PT: histórico sem texto em inglês"
+# O arquivo real do histórico não pode ser criado nem alterado pelo modo de teste.
+REAL="$HOME/Library/Application Support/BarStats/history.json"
+BEFORE=$(stat -f '%m %z' "$REAL" 2>/dev/null || echo ausente)
+"$BIN" --dump-menu >/dev/null 2>&1; "$BIN" --test-rows >/dev/null 2>&1
+AFTER=$(stat -f '%m %z' "$REAL" 2>/dev/null || echo ausente)
+[ "$BEFORE" = "$AFTER" ] && echo "ok: testes não tocam history.json ($AFTER)" || { echo "FALHOU: history.json mudou"; FAIL=1; }
+# Normalização e desenho do gráfico (PNG fora da tela, apagado ao final).
+Tools/test-chart.sh "$(mktemp -d)" | grep -v '^  →' | sed 's/^/chart: /' | tee /dev/stderr | grep -q FALHOU && FAIL=1 || true
 JSON=$("$BIN" --json 2>&1) && python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); assert len(d["cores"])>0 and "version" in d' <<<"$JSON" && echo "ok: --json válido" || { echo "FALHOU: --json"; FAIL=1; }
 # A lista reordena a cada 2 s com o menu aberto: a ação tem de seguir o app que estava na linha ao abrir.
 ROWS=$("$BIN" --test-rows 2>&1) || { echo "$ROWS"; FAIL=1; }

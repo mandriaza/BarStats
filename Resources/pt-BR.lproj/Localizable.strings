@@ -107,3 +107,17 @@
 "Nothing unusual in this period." = "Nada fora do normal neste período.";
 "Local IP: %@" = "IP local: %@";
 "Bluetooth: %@" = "Bluetooth: %@";
+"History" = "Histórico";
+"History is turned off" = "O histórico está desligado";
+"Last 24 hours" = "Últimas 24 horas";
+"Memory" = "Memória";
+"Network (download)" = "Rede (download)";
+"Disk (write)" = "Disco (escrita)";
+"Chip temperature" = "Temperatura do chip";
+"%@ (max %@)" = "%@ (máx. %@)";
+"No data yet" = "Ainda sem dados";
+"Keep history" = "Guardar histórico";
+"Clear history…" = "Apagar histórico…";
+"Clear the history?" = "Apagar o histórico?";
+"The saved metrics will be deleted. BarStats starts recording again right away." = "As métricas guardadas serão apagadas. O BarStats volta a registrar em seguida.";
+"Clear" = "Apagar";

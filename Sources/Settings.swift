@@ -41,6 +41,7 @@ final class Settings {
         static let gaugeColored = "medidorColorido"
         static let animateNumbers = "animarNumeros"
         static let animatePointer = "animarPonteiro"
+        static let keepHistory = "guardarHistorico"
     }
 
     /// Intervalos de atualização oferecidos, em segundos.
@@ -70,6 +71,7 @@ final class Settings {
             Key.gaugeColored: true,
             Key.animateNumbers: true,
             Key.animatePointer: true,
+            Key.keepHistory: true,
         ])
     }
 
@@ -176,6 +178,12 @@ final class Settings {
         get { Settings.diskAlertOptions.contains(defaults.integer(forKey: Key.alertDiskGB))
             ? defaults.integer(forKey: Key.alertDiskGB) : 0 }
         set { defaults.set(newValue, forKey: Key.alertDiskGB) }
+    }
+
+    /// Guarda o histórico de métricas (amostra a cada 10 s, arquivo local). Ligado de início.
+    var keepHistory: Bool {
+        get { defaults.bool(forKey: Key.keepHistory) }
+        set { defaults.set(newValue, forKey: Key.keepHistory) }
     }
 
     var alertCritical: Bool {

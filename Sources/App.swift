@@ -99,6 +99,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let addressItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let bluetoothItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private var lastExtras: Date?
+
+    // Histórico: amostra a cada 10 s reaproveitando a leitura da barra. Em memória só no modo de teste.
+    private var history: HistoryStore?
+    private var historyMenu: NSMenu?
+    private var lastHistorySample = Date.distantPast
+    private var lastTopApp: (name: String, date: Date)?
+    private static let historyInterval: TimeInterval = 10
+    private static let historyWindow: TimeInterval = 24 * 3600
+    private let keepHistoryItem = NSMenuItem(title: L("Keep history"), action: nil, keyEquivalent: "")
+    private let clearHistoryItem = NSMenuItem(title: L("Clear history…"), action: nil, keyEquivalent: "")
     private let showTempItem = NSMenuItem(title: L("Show chip temperature"), action: nil, keyEquivalent: "")
     private var diskAlertItems: [NSMenuItem] = []
     private var intervalItems: [NSMenuItem] = []
@@ -146,6 +156,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             tempPolicy = SustainedAlertPolicy(threshold: o.celsius, duration: Double(o.minutes) * 60)
         }
 
+        if settings.keepHistory { history = HistoryStore() }
+        else { try? FileManager.default.removeItem(at: HistoryStore.defaultURL) } // desligado: não deixa arquivo antigo
+
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.font = barFont
         item.menu = buildMenu()
@@ -159,6 +172,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         timer?.invalidate()
         animTimer?.invalidate()
+        if settings.keepHistory { history?.save() }
     }
 
     // MARK: Teste sem tela
@@ -179,6 +193,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateMenuItems(s)
         updateTopApps(processSampler.sample(), cpuReady: true)
         updateNetApps(processSampler.traffic(from: Nettop.read()))
+        // Histórico sintético, só em memória (nunca toca o arquivo real).
+        history = Self.syntheticHistory()
+        populateHistoryMenu()
 
         var lines: [String] = []
         func walk(_ menu: NSMenu, depth: Int) {
@@ -186,7 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 if item.isSeparatorItem { lines.append(String(repeating: "  ", count: depth) + "—"); continue }
                 if item.isHidden { continue }
                 let mark = item.state == .on ? "✓ " : "  "
-                let title = item.attributedTitle?.string ?? item.title
+                let title = (item.view is HistoryChartView ? "[chart] " : "") + (item.attributedTitle?.string ?? item.title)
                 lines.append(String(repeating: "  ", count: depth) + mark + title.replacingOccurrences(of: "\t", with: "  |  "))
                 if let sub = item.submenu { walk(sub, depth: depth + 1) }
             }
@@ -194,6 +211,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         walk(menu, depth: 0)
         lines.insert("barra: " + barTitle(for: s).0.string, at: 0)
         return lines.joined(separator: "\n")
+    }
+
+    /// 24 h de amostras inventadas: um trecho de CPU alta (Safari) e aquecimento do chip.
+    private static func syntheticHistory() -> HistoryStore {
+        let store = HistoryStore(fileURL: nil)
+        let now = Date()
+        let start = now.addingTimeInterval(-historyWindow)
+        for i in 0..<(24 * 120) { // uma amostra a cada 30 s
+            let t = start.addingTimeInterval(Double(i) * 30)
+            let busy = t > now.addingTimeInterval(-4 * 3600) && t < now.addingTimeInterval(-3.5 * 3600)
+            let wave = 0.5 + 0.5 * sin(Double(i) / 40)
+            store.append(HistorySample(
+                date: t, cpu: busy ? 92 : 8 + 20 * wave, ramUsed: UInt64((9 + 4 * wave) * 1_073_741_824),
+                pressure: busy ? 85 : 20, netDown: 200_000 * wave + (i % 50 == 0 ? 8_000_000 : 0),
+                netUp: 30_000, diskRead: 100_000, diskWrite: 500_000 * wave,
+                chipTemp: busy ? 84 : 45 + 10 * wave, topApp: busy ? "Safari" : nil))
+        }
+        return store
     }
 
     func testRowPinning() -> [String] {
@@ -266,6 +301,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(energyParent)
         menu.addItem(.separator())
 
+        let historyParent = NSMenuItem(title: L("History"), action: nil, keyEquivalent: "")
+        let hMenu = NSMenu()
+        hMenu.autoenablesItems = false
+        hMenu.delegate = self
+        historyParent.submenu = hMenu
+        historyMenu = hMenu
+        menu.addItem(historyParent)
+        menu.addItem(.separator())
+
         let settingsItem = NSMenuItem(title: L("Settings"), action: nil, keyEquivalent: "")
         settingsItem.submenu = buildSettingsMenu()
         menu.addItem(settingsItem)
@@ -285,6 +329,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func menuWillOpen(_ menu: NSMenu) {
+        if menu === historyMenu {
+            populateHistoryMenu() // os gráficos só existem (e desenham) com o submenu aberto
+            return
+        }
         if let row = rowItem(owning: menu) {
             rowSubmenuOpen = true
             pinnedRowApp = row.representedObject as? RowApp
@@ -300,11 +348,79 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func menuDidClose(_ menu: NSMenu) {
+        if menu === historyMenu {
+            menu.removeAllItems() // solta as views dos gráficos
+            return
+        }
         if rowItem(owning: menu) != nil { rowSubmenuOpen = false }
         if menu === mainMenu {
             menuIsOpen = false
             stopTopSampling()
         }
+    }
+
+    // MARK: Histórico
+
+    private func populateHistoryMenu() {
+        guard let menu = historyMenu else { return }
+        menu.removeAllItems()
+        func note(_ text: String) {
+            let item = NSMenuItem(title: text, action: nil, keyEquivalent: "")
+            item.isEnabled = false
+            menu.addItem(item)
+        }
+        guard settings.keepHistory || history != nil, let history else { note(L("History is turned off")); return }
+        let now = Date()
+        let window = now.addingTimeInterval(-Self.historyWindow)...now
+        note(L("Last 24 hours"))
+        for line in HistoryInsights.lines(for: history, last: Self.historyWindow, now: now) {
+            for part in HistoryChart.wrap(line, width: 46) { note("   " + part) }
+        }
+        menu.addItem(.separator())
+
+        let ramTotal = lastSnapshot.map { Double($0.ramTotal) }
+        func add(_ title: String, _ metric: Metric, yMax: Double? = nil, format: (Double) -> String) {
+            let series = history.series(for: metric, last: Self.historyWindow, now: now)
+            guard let last = series.last, let peak = series.map(\.value).max() else { return }
+            let detail = L("%@ (max %@)", format(last.value), format(peak))
+            let view = HistoryChartView(title: title, detail: detail,
+                                        points: HistoryChart.normalize(series, window: window, yMax: yMax))
+            let item = NSMenuItem(title: "\(title)  \(detail)", action: nil, keyEquivalent: "")
+            item.view = view
+            menu.addItem(item)
+        }
+        add(L("CPU"), .cpu, yMax: 100) { "\(self.pct($0))%" }
+        add(L("Memory"), .ramUsed, yMax: ramTotal) { self.gb(UInt64(max(0, $0))) + " GB" }
+        add(L("Network (download)"), .netDown) { self.speedText($0, padded: false) }
+        add(L("Disk (write)"), .diskWrite) { self.speedText($0, padded: false) }
+        add(L("Chip temperature"), .chipTemp) { L("%d °C", Int($0.rounded())) }
+        if menu.items.count <= 2 { note(L("No data yet")) }
+    }
+
+    @objc private func clearHistory(_ sender: NSMenuItem) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = L("Clear the history?")
+        alert.informativeText = L("The saved metrics will be deleted. BarStats starts recording again right away.")
+        let clear = alert.addButton(withTitle: L("Clear"))
+        clear.hasDestructiveAction = true
+        alert.addButton(withTitle: L("Cancel"))
+        NSApp.activate()
+        if alert.runModal() == .alertFirstButtonReturn { history?.clear() }
+    }
+
+    /// Chamado a cada leitura da barra; só grava uma amostra a cada 10 s, sem ler nada a mais do sistema.
+    private func recordHistory(_ s: SystemSnapshot) {
+        guard settings.keepHistory, let history else { return }
+        let now = Date()
+        guard now.timeIntervalSince(lastHistorySample) >= Self.historyInterval - 1 else { return }
+        lastHistorySample = now
+        // Temperatura e app só se já estão sendo medidos (barra/alerta; menu aberto): nada ligado por causa do histórico.
+        let temp = (settings.showTemperature || settings.alertTemp > 0) && now.timeIntervalSince(lastTempRead) < 15
+            ? lastTemps?.chip : nil
+        let app = lastTopApp.flatMap { now.timeIntervalSince($0.date) < 5 ? $0.name : nil }
+        history.append(HistorySample(snapshot: s, date: now, chipTemp: temp, topApp: app))
+        history.saveIfDue(now: now)
     }
 
     // MARK: Apps que mais usam memória e CPU
@@ -388,6 +504,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func updateTopApps(_ apps: [AppUsage], cpuReady: Bool) {
+        if cpuReady, let top = apps.max(by: { $0.cpu < $1.cpu }), top.cpu >= 1 { lastTopApp = (top.name, Date()) }
         guard !rowSubmenuOpen else { return }
         let byMemory = apps.sorted { $0.memory > $1.memory }.prefix(Self.topCount)
         fill(memoryAppItems, with: Array(byMemory)) { memoryText($0.memory) }
@@ -612,6 +729,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let alertsParent = NSMenuItem(title: L("Alerts"), action: nil, keyEquivalent: "")
         alertsParent.submenu = buildAlertsMenu()
         menu.addItem(alertsParent)
+        menu.addItem(.separator())
+
+        keepHistoryItem.target = self
+        keepHistoryItem.action = #selector(toggleSetting(_:))
+        menu.addItem(keepHistoryItem)
+        clearHistoryItem.target = self
+        clearHistoryItem.action = #selector(clearHistory(_:))
+        menu.addItem(clearHistoryItem)
 
         syncSettingsItems()
         return menu
@@ -682,6 +807,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         showNetworkItem.state = settings.showNetwork ? .on : .off
         colorItem.state = settings.colorPressure ? .on : .off
         showTempItem.state = settings.showTemperature ? .on : .off
+        keepHistoryItem.state = settings.keepHistory ? .on : .off
 
         let indicators = [(showCPUItem, settings.showCPU), (showGPUItem, settings.showGPU),
                           (showPressureItem, settings.showPressure), (showNetworkItem, settings.showNetwork)]
@@ -725,6 +851,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case showTempItem:
             settings.showTemperature.toggle()
             lastTempRead = .distantPast // lê já na próxima atualização
+        case keepHistoryItem:
+            settings.keepHistory.toggle()
+            if settings.keepHistory {
+                history = HistoryStore()
+            } else { // desligado: para de amostrar e apaga o arquivo
+                history?.clear()
+                history = nil
+                try? FileManager.default.removeItem(at: HistoryStore.defaultURL)
+            }
         case colorItem: settings.colorPressure.toggle()
         case showLabelsItem: settings.showLabels.toggle()
         case gaugeNumberItem: settings.gaugeShowsNumber.toggle()
@@ -998,6 +1133,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         sampleTemperature()
         checkCPUAlert(s.cpu)
         checkDiskAlert()
+        recordHistory(s)
         if menuIsOpen { updateMenuItems(s) }
     }
 
