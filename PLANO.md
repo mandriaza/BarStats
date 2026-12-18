@@ -26,10 +26,9 @@
 
 ## Evitar por ora
 
-- **Temperatura e ventoinha:** depende de interfaces não oficiais, que quebram a cada macOS e variam por chip.
+- **Ventoinha:** depende de interfaces não oficiais, que quebram a cada macOS e variam por chip (temperaturas só leitura entraram na v1.11.0).
 - **Latência, IP público, teste de velocidade:** exigem acessar a internet e contrariam "o app não acessa a internet nem envia nada". Só como opção desligada por padrão.
 
 ## Regras
 
 - Versões pelo SemVer 2.0.0 (MAIOR.MENOR.CORREÇÃO). Push na main não é release; release = Info.plist + zip + tag + notas.
-- A cada etapa, atualizar este arquivo e a nota de memória `projeto-barstats`.
