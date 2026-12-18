@@ -32,3 +32,9 @@
 ## Regras
 
 - Versões pelo SemVer 2.0.0 (MAIOR.MENOR.CORREÇÃO). Push na main não é release; release = Info.plist + zip + tag + notas.
+
+## Revisão HIG (pedido do dono, 2026-12-18)
+
+- [ ] Todo app Mac segue a Apple HIG (cópia local em `~/Claude/Apple HIG/paginas/`). Revisar o BarStats
+      contra as páginas do tema: The menu bar, Menus, Settings, Charts, Dark Mode, Accessibility, Motion,
+      Privacy, App icons. Cada desvio vira item deste plano.
