@@ -135,15 +135,22 @@ Passos a detalhar ao começar a fase (um por vez, cada um termina em algo que se
 ## Fase Telemetria total (decisão do dono, 2026-12-19: "overkill em recursos de telemetria")
 
 Objetivo: acompanhar TUDO do Mac e dos apps, com histórico e detalhe. Regras: tudo local, só leitura, nada de internet
-(ping/latência só opcional e desligado); coleta pesada só com a janela aberta; CPU parada medida em `Tools/medir.sh`
-a cada passo (alvo: fechada ~0,4%, janela aberta < 5%).
-- [~] **T1 Por app (T1a feito 2026-12-19: séries ao vivo por app e folha de detalhe ao clicar na linha, com processos, threads, arquivos, portas e conexões; `--inspect "Nome"` testa sem tela. T1d feito: itens de login e agentes no painel Sistema. Falta T1b histórico gravado por app (exige amostragem contínua: decidir custo) e T1c GPU por app):** histórico por app (CPU, memória, rede, disco, energia) com gráfico; detalhe do processo (threads,
-      portas, arquivos abertos, conexões, pai/filhos, tempo ligado); GPU por app; itens de login e agentes.
-- [~] **T2 Rede completa (feito 2026-12-19: cartões Wi-Fi com sinal, ruído, canal, padrão e segurança, nome da rede com pedido de Localização, e Interfaces com totais; conexões por app com lista de portas (cartão na Rede); falta ping opcional):** Wi-Fi (SSID, sinal, ruído, canal, taxa), uma linha por interface, conexões por app, ping opcional.
-- [~] **T3 Energia e térmica (feito 2026-12-19: pressão térmica, modo de pouca energia, carregador, tensão, corrente, fluxo e capacidade; falta Neural Engine, ventoinhas e histórico de bateria):** watts do sistema, carregador, pressão térmica, Neural Engine, ventoinhas só leitura,
-      histórico de bateria (ciclos, saúde ao longo do tempo).
-- [~] **T4 Disco (feito 2026-12-19: cartão Volumes e saúde SMART por disco; TBW exige administrador, fora; falta I/O por app com histórico):** uma linha por volume, SMART/saúde do SSD, escrita total (TBW), I/O por app.
-- [~] **T5 Dados (feito 2026-12-19: exportar histórico em CSV/JSON; falta histórico além de 7 dias, alertas por app, widgets, Atalhos):** exportar CSV/JSON, histórico além de 7 dias, alertas por app, widgets, Atalhos/App Intents.
-- [~] **T6 Extras (feito 2026-12-19: painel Sistema com modelo, chip, núcleos, macOS, uptime, telas, swap e comprimida; falta travamentos e logs):** uptime/reinícios, travamentos e logs do sistema, memória detalhada (swap, comprimida, cache), displays.
+(ping só opcional e desligado); sem administrador (decisão 2026-12-19); Wi-Fi com nome da rede pede Serviços de Localização.
+Consumo medido (`Tools/medir.sh`, 2026-12-19): janela fechada ~0,25%, aberta ~1,2%.
+- [x] **T1 Por app (2026-12-19):** séries ao vivo e folha de detalhe (processos, threads, arquivos, portas, conexões; `--inspect`);
+      histórico por app de 30 dias, por hora, no painel Histórico (energia, CPU, disco; `--test-apphistory`); GPU por app;
+      itens de login e agentes; alerta de um app com CPU alta por 5 min (`--test-appalert`, desligado por padrão).
+- [x] **T2 Rede (2026-12-19):** Wi-Fi (sinal, ruído, canal, padrão, segurança, nome com Localização), interfaces com totais,
+      conexões por app, ping opcional desligado (`--ping`).
+- [~] **T3 Energia e térmica:** feito pressão térmica, modo de pouca energia, carregador, tensão, corrente, fluxo, capacidade.
+      Fora por decisão/viabilidade: ventoinhas (interfaces não oficiais; o Mac do dono nem tem) e Neural Engine
+      (só por API privada ou administrador). Falta: histórico da bateria (% e watts ao longo dos dias).
+- [x] **T4 Disco (2026-12-19):** volumes, saúde SMART, I/O por app no histórico. TBW exige administrador: fora.
+- [~] **T5 Dados:** feito exportar CSV/JSON e histórico por app de 30 dias. Fora por viabilidade: widgets e Atalhos exigem
+      extensão/metadados gerados pelo Xcode (o app compila com `swiftc`); avaliar projeto Xcode só para isso. Falta: histórico
+      geral além de 7 dias.
+- [x] **T6 Extras (2026-12-19):** painel Sistema (modelo, chip, núcleos, macOS, uptime, telas, swap, comprimida),
+      travamentos e diagnósticos dos últimos 30 dias.
 
-Decisões da fase (2026-12-19): ping opcional e desligado entra; Wi-Fi com nome da rede pede Serviços de Localização; nada que exija administrador (sem powermetrics nem ajudante privilegiado).
+Falta ver na tela real (só `--probe`/testes por terminal): folha de detalhe do app, cartões Volumes, Energia, Conexões,
+Inicialização, Diagnósticos, Apps ao longo do tempo (com dados reais), menu Exportar.
