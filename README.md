@@ -106,6 +106,7 @@ Besides the menu bar, BarStats has an optional window (**Open BarStats…**, ⌘
 - **Network:** Wi-Fi signal, noise, channel and standard (the network name asks for Location Services), interfaces, connections by app and an optional ping (off by default; the only feature that touches the network).
 - **Disk and power:** every volume, SMART health, charger, voltage, current and battery flow.
 - **Export:** History to CSV or JSON.
+- **App history and alerts:** 30 days of energy, CPU and disk per app in History, GPU per app, crashes and diagnostics, and an optional alert for one app using a lot of CPU.
 - **Settings** (⌘,): every option in one place; the menu keeps only the quick choices.
 
 <p align="center"><img src="docs/screenshots/janela-visao-geral.png" width="760" alt="BarStats window, Overview panel, in light and dark mode"></p>
