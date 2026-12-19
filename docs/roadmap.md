@@ -136,7 +136,7 @@ Passos a detalhar ao começar a fase (um por vez, cada um termina em algo que se
 
 Objetivo: acompanhar TUDO do Mac e dos apps, com histórico e detalhe. Regras: tudo local, só leitura, nada de internet
 (ping só opcional e desligado); sem administrador (decisão 2026-12-19); Wi-Fi com nome da rede pede Serviços de Localização.
-Consumo medido (`Tools/medir.sh`, 2026-12-19): janela fechada ~0,25%, aberta ~1,2%.
+Consumo medido (`Tools/medir.sh`, 2026-12-19): v2.4.0 fechada 0,25% e aberta 1,2%; v2.5.0 (com histórico por app a cada minuto) fechada 0,54% e aberta 2,2% (medida única, ruído possível; reavaliar).
 - [x] **T1 Por app (2026-12-19):** séries ao vivo e folha de detalhe (processos, threads, arquivos, portas, conexões; `--inspect`);
       histórico por app de 30 dias, por hora, no painel Histórico (energia, CPU, disco; `--test-apphistory`); GPU por app;
       itens de login e agentes; alerta de um app com CPU alta por 5 min (`--test-appalert`, desligado por padrão).
