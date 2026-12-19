@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Painéis da janela do BarStats, na ordem da barra lateral.
 enum Panel: String, CaseIterable, Identifiable {
-    case overview, cpu, gpu, memory, network, disk, battery, sensors, bluetooth, apps, history, settings
+    case overview, cpu, gpu, memory, network, disk, battery, sensors, bluetooth, system, apps, history, settings
 
     var id: String { rawValue }
 
@@ -17,6 +17,7 @@ enum Panel: String, CaseIterable, Identifiable {
         case .battery: L("Battery")
         case .sensors: L("Temperatures")
         case .bluetooth: "Bluetooth"
+        case .system: L("System")
         case .apps: L("Apps")
         case .history: L("History")
         case .settings: L("Settings")
@@ -34,6 +35,7 @@ enum Panel: String, CaseIterable, Identifiable {
         case .battery: L("Charge, health and cycles")
         case .sensors: L("Chip, SSD and battery")
         case .bluetooth: L("Connected devices and their battery")
+        case .system: L("This Mac, state and displays")
         case .apps: L("Apps using the most resources")
         case .history: L("Last 7 days")
         case .settings: L("BarStats options")
@@ -52,6 +54,7 @@ enum Panel: String, CaseIterable, Identifiable {
         case .battery: "battery.100percent"
         case .sensors: "thermometer.medium"
         case .bluetooth: "wave.3.right"
+        case .system: "laptopcomputer"
         case .apps: "square.grid.2x2.fill"
         case .history: "chart.xyaxis.line"
         case .settings: "gearshape.fill"
@@ -70,6 +73,7 @@ enum Panel: String, CaseIterable, Identifiable {
         case .battery: Color(red: 0.30, green: 0.78, blue: 0.40)
         case .sensors: Color(red: 0.95, green: 0.40, blue: 0.35)
         case .bluetooth: Color(red: 0.22, green: 0.52, blue: 0.96)
+        case .system: Color(red: 0.55, green: 0.60, blue: 0.70)
         case .apps: Color(red: 0.93, green: 0.36, blue: 0.55)
         case .history: Color(red: 0.20, green: 0.68, blue: 0.80)
         case .settings: Color(red: 0.50, green: 0.54, blue: 0.62)
@@ -79,7 +83,7 @@ enum Panel: String, CaseIterable, Identifiable {
     /// Grupos da barra lateral (Ajustes fica no rodapé).
     static let groups: [(title: String, panels: [Panel])] = [
         ("", [.overview]),
-        (L("Hardware"), [.cpu, .gpu, .memory, .network, .disk, .battery, .sensors, .bluetooth]),
+        (L("Hardware"), [.cpu, .gpu, .memory, .network, .disk, .battery, .sensors, .bluetooth, .system]),
         (L("Activity"), [.apps, .history]),
     ]
 }

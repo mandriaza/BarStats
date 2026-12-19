@@ -114,6 +114,7 @@ struct PanelContent: View {
         case .battery: BatteryPanel(model: model)
         case .sensors: SensorsPanel(model: model)
         case .bluetooth: BluetoothPanel(model: model)
+        case .system: SystemPanel(model: model)
         case .apps: AppsPanel(model: model)
         case .history: HistoryPanel(model: model)
         case .settings: SettingsPanel(model: model)

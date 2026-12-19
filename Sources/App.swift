@@ -48,6 +48,18 @@ struct BarStatsApp {
             for s in r.sockets.prefix(8) { print("  \(s.proto) \(s.local) \(s.remote.isEmpty ? "" : "-> " + s.remote) \(s.state)") }
             exit(r.processes.isEmpty ? 1 : 0)
         }
+        // Leituras da fase Telemetria total no terminal (`--probe`): teste sem tela.
+        if CommandLine.arguments.contains("--probe") {
+            let f = SystemFactsReader.read()
+            print("sistema: \(f.model) | \(f.chip) | \(f.coresPerformance)P+\(f.coresEfficiency)E | \(f.os) | térmico \(f.thermal) | swap \(f.swapUsed)/\(f.swapTotal) | comprimida \(f.compressed) | processos \(f.processes)")
+            for d in f.displays { print("tela: \(d.name) \(d.pixels) \(d.hertz)Hz \(d.scale)x") }
+            for v in VolumeReader.read() { print("volume: \(v.name) \(v.format) livre \(v.free)/\(v.total) interno \(v.isInternal)") }
+            for h in DiskHealthReader.read() { print("saúde: \(h.device) \(h.smart) ssd \(h.solidState) \(h.protocolName)") }
+            for i in InterfaceReader.read() { print("interface: \(i.name) \(i.kind) \(i.address) up \(i.isUp) rx \(i.bytesIn) tx \(i.bytesOut)") }
+            if let w = WiFiReader.read() { print("wifi: ssid \(w.ssid ?? "nil") rssi \(w.rssi) ruído \(w.noise) \(w.txRate)Mb/s canal \(w.channel) \(w.band) \(w.width) \(w.security) \(w.phy)") } else { print("wifi: nil") }
+            if let p = PowerReader.read() { print("energia: adaptador \(p.adapterWatts.map(String.init) ?? "-")W V \(p.voltage ?? 0) A \(p.amperage ?? 0) temp \(p.batteryTemp ?? 0) cap \(p.designCapacity ?? 0)/\(p.maxCapacity ?? 0) W \(p.systemWatts ?? 0)") }
+            exit(0)
+        }
         app.delegate = delegate
         app.setActivationPolicy(.accessory) // sem ícone no Dock (reforça o LSUIElement)
         withExtendedLifetime(delegate) {

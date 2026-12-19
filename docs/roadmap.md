@@ -139,11 +139,11 @@ Objetivo: acompanhar TUDO do Mac e dos apps, com histórico e detalhe. Regras: t
 a cada passo (alvo: fechada ~0,4%, janela aberta < 5%).
 - [~] **T1 Por app (T1a feito 2026-12-19: séries ao vivo por app e folha de detalhe ao clicar na linha, com processos, threads, arquivos, portas e conexões; `--inspect "Nome"` testa sem tela. Falta T1b histórico gravado por app, T1c GPU por app, T1d itens de login):** histórico por app (CPU, memória, rede, disco, energia) com gráfico; detalhe do processo (threads,
       portas, arquivos abertos, conexões, pai/filhos, tempo ligado); GPU por app; itens de login e agentes.
-- [ ] **T2 Rede completa:** Wi-Fi (SSID, sinal, ruído, canal, taxa), uma linha por interface, conexões por app, ping opcional.
-- [ ] **T3 Energia e térmica:** watts do sistema, carregador, pressão térmica, Neural Engine, ventoinhas só leitura,
+- [~] **T2 Rede completa (feito 2026-12-19: cartões Wi-Fi com sinal, ruído, canal, padrão e segurança, nome da rede com pedido de Localização, e Interfaces com totais; falta conexões por app no painel e ping opcional):** Wi-Fi (SSID, sinal, ruído, canal, taxa), uma linha por interface, conexões por app, ping opcional.
+- [~] **T3 Energia e térmica (feito 2026-12-19: pressão térmica, modo de pouca energia, carregador, tensão, corrente, fluxo e capacidade; falta Neural Engine, ventoinhas e histórico de bateria):** watts do sistema, carregador, pressão térmica, Neural Engine, ventoinhas só leitura,
       histórico de bateria (ciclos, saúde ao longo do tempo).
-- [ ] **T4 Disco:** uma linha por volume, SMART/saúde do SSD, escrita total (TBW), I/O por app.
+- [~] **T4 Disco (feito 2026-12-19: cartão Volumes e saúde SMART por disco; TBW exige administrador, fora; falta I/O por app com histórico):** uma linha por volume, SMART/saúde do SSD, escrita total (TBW), I/O por app.
 - [ ] **T5 Dados:** exportar CSV/JSON, histórico além de 7 dias, alertas por app, widgets, Atalhos/App Intents.
-- [ ] **T6 Extras:** uptime/reinícios, travamentos e logs do sistema, memória detalhada (swap, comprimida, cache), displays.
+- [~] **T6 Extras (feito 2026-12-19: painel Sistema com modelo, chip, núcleos, macOS, uptime, telas, swap e comprimida; falta travamentos e logs):** uptime/reinícios, travamentos e logs do sistema, memória detalhada (swap, comprimida, cache), displays.
 
 Decisões da fase (2026-12-19): ping opcional e desligado entra; Wi-Fi com nome da rede pede Serviços de Localização; nada que exija administrador (sem powermetrics nem ajudante privilegiado).

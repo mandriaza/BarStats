@@ -373,6 +373,8 @@ struct NetworkPanel: View {
                     }
                 }
             }
+            WiFiCard()
+            InterfacesCard()
             Card {
                 VStack(alignment: .leading, spacing: 8) {
                     CardTitle(text: L("Top apps by network"), symbol: "square.grid.2x2.fill", tint: Panel.network.tint)
@@ -428,6 +430,7 @@ struct DiskPanel: View {
                               height: 130, format: { Fmt.speed($0) })
                 }
             }
+            VolumesCard()
             TopAppsCard(kind: .disk, model: model, tint: Panel.disk.tint)
         }
     }
@@ -462,6 +465,7 @@ struct BatteryPanel: View {
                         if let h = b.health { MeterBar(fraction: Double(h) / 100, tint: Panel.battery.tint) }
                     }
                 }
+                PowerCard()
                 TopAppsCard(kind: .energy, model: model, tint: Panel.battery.tint)
             }
         } else {

@@ -35,5 +35,9 @@
 	<true/>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>BarStats uses your location only so macOS shows the Wi-Fi network name. Nothing leaves your Mac.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>BarStats uses your location only so macOS shows the Wi-Fi network name. Nothing leaves your Mac.</string>
 </dict>
 </plist>
