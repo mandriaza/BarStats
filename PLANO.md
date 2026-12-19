@@ -39,10 +39,16 @@ Além da barra, uma janela opcional tão bonita quanto a do FileDiet (painéis, 
 principal; a janela só existe quando o usuário abre. Base: SwiftUI em janela, visual e componentes do FileDiet
 (`FileDiet/Sources/Core/Glass.swift`, `LoopMotion`), Liquid Glass no macOS 26+ com volta ao estilo antigo no 14/15.
 Passos a detalhar ao começar a fase (um por vez, cada um termina em algo que se confere):
-- [ ] **J1** Abrir: "Abrir o BarStats…" no menu da barra; com a janela aberta o app ganha Dock e menu de app
-      (Sobre, Ajustes ⌘,, Sair), e volta a só barra ao fechar. Opção "Abrir ao iniciar" continua.
-- [ ] **J2** Esqueleto: barra lateral com painéis e modo `--capture <pasta>` (janela atrás das outras, dados de
-      exemplo, claro e escuro) para conferir sem tocar na tela.
+- [x] **J1** (feito 2026-12-19) Abrir: "Abrir o BarStats…" no menu da barra; com a janela aberta o app ganha Dock e menu de app
+      (Sobre, Fechar ⌘W, Sair ⌘Q) e volta a só barra ao fechar; "Sobre o BarStats" também no fim do menu da barra
+      (cobre o H9). Confere: compila, `--dump-menu` mostra os itens, roteiro do dono abre e fecha a janela.
+- [x] **J2** (feito 2026-12-19; capturas olhadas em claro e escuro) Esqueleto: `MainWindow.swift` (janela e menu do app), `WindowUI.swift` (barra lateral em grupos
+      Visão geral / Hardware / Atividade, ícones coloridos com profundidade, fundo com brilho na cor do painel,
+      cabeçalho de cada painel com o valor ao vivo), `LiveModel` atualizado só com a janela aberta; modo
+      `--capture <pasta>` grava cada painel em claro e escuro com `screencapture -l` (janela atrás das outras).
+      Confere: compila, capturas saem e são olhadas.
+      **Roteiro do dono (J1/J2):** abrir pelo menu (⌘O), ver o Dock aparecer, trocar de painel, fechar (⌘W) e ver o
+      Dock sumir; Sobre o BarStats pelo menu da barra. **Próximo: J3** (visão geral com anéis grandes e cartões).
 - [ ] **J3** Visão geral: anéis grandes de CPU, GPU, memória e rede, cartões de disco, bateria e temperatura.
 - [ ] **J4** Painéis de detalhe: CPU (núcleos E/P, gráfico ao vivo), GPU, Memória (pressão, composição), Rede,
       Disco (espaço e atividade), Bateria (saúde, ciclos), Temperaturas, Bluetooth.
@@ -120,6 +126,6 @@ Passos a detalhar ao começar a fase (um por vez, cada um termina em algo que se
         o cabeçalho no VoiceOver e recapturar `docs/screenshots/menu.png` (a atual ainda mostra as linhas antigas).
   - [ ] **H8 — Medidor no modo claro/escuro da barra (Dark Mode):** o desenho usa `labelColor` resolvido ao criar a
         imagem; conferir na tela real com papel de parede claro e escuro e em duas telas (a barra muda por tela).
-  - [ ] **H9 — Sobre o BarStats:** app sem menu de app (LSUIElement); pôr "Sobre o BarStats" no fim do menu.
+  - [x] **H9 — (feito 2026-12-19 no J1) Sobre o BarStats:** app sem menu de app (LSUIElement); pôr "Sobre o BarStats" no fim do menu.
   - [ ] **H10 — Ícone (App icons):** só `AppIcon.icns`; fazer versões escura e tingida do macOS 26 (Icon Composer
         ou icns com variantes), mantendo o desenho.

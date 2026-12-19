@@ -14,6 +14,11 @@ struct BarStatsApp {
             print(delegate.dumpMenu())
             exit(0)
         }
+        // Grava cada painel da janela em claro e escuro, com a janela atrás das outras.
+        if let i = CommandLine.arguments.firstIndex(of: "--capture"), i + 1 < CommandLine.arguments.count {
+            let folder = URL(fileURLWithPath: CommandLine.arguments[i + 1])
+            exit(MainWindowController.capture(to: folder) { delegate.feed($0, fresh: true) } ? 0 : 1)
+        }
         // Desenha o cabeçalho do menu em PNG (claro e escuro), sem abrir nada na tela.
         if let i = CommandLine.arguments.firstIndex(of: "--render-header"), i + 1 < CommandLine.arguments.count {
             let ok = delegate.renderHeader(to: URL(fileURLWithPath: CommandLine.arguments[i + 1]))
@@ -65,6 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var iconCache: [String: NSImage] = [:]
     private static let topCount = 10
 
+    private let mainWindow = MainWindowController()
     private let headerView = MenuHeaderView()
     private let headerItem = NSMenuItem()
     // Linhas de texto das métricas principais: fora do menu (o cabeçalho as mostra), servem ao
@@ -342,6 +348,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(historyParent)
         menu.addItem(.separator())
 
+        let openItem = NSMenuItem(title: L("Open BarStats…"), action: #selector(openWindow(_:)), keyEquivalent: "o")
+        openItem.target = self
+        menu.addItem(openItem)
+
         let settingsItem = NSMenuItem(title: L("Settings"), action: nil, keyEquivalent: "")
         settingsItem.submenu = buildSettingsMenu()
         menu.addItem(settingsItem)
@@ -351,6 +361,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(loginItem)
 
         menu.addItem(.separator())
+        let about = NSMenuItem(title: L("About BarStats"), action: #selector(showAbout(_:)), keyEquivalent: "")
+        about.target = self
+        menu.addItem(about)
         let quit = NSMenuItem(title: L("Quit"), action: #selector(NSApplication.terminate(_:)),
                               keyEquivalent: "q")
         quit.keyEquivalentModifierMask = [.command]
@@ -1134,6 +1147,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func tick(_ timer: Timer) {
         refresh()
+        if mainWindow.isOpen { feed(mainWindow.model) }
+    }
+
+    // MARK: Janela
+
+    @objc private func openWindow(_ sender: NSMenuItem) {
+        mainWindow.show()
+        feed(mainWindow.model)
+    }
+
+    @objc private func showAbout(_ sender: NSMenuItem) {
+        NSApp.activate()
+        NSApp.orderFrontStandardAboutPanel(nil)
+    }
+
+    /// Passa a última leitura à janela, com o valor curto de cada painel. Lê na hora se ainda não houver leitura.
+    func feed(_ model: LiveModel, fresh: Bool = false) {
+        let s = fresh ? sampler.sample() : (lastSnapshot ?? sampler.sample())
+        lastSnapshot = s
+        var h: [Panel: String] = [.cpu: "\(pct(s.cpu))%"]
+        h[.gpu] = s.gpu.map { "\(pct($0))%" } ?? "–"
+        h[.memory] = s.pressure.map { "\(pct($0.percent))%" } ?? "\(gb(s.ramUsed)) GB"
+        h[.network] = s.netDown + s.netUp < 1_000 ? L("Idle")
+            : "↓ \(speedText(s.netDown, padded: false))  ↑ \(speedText(s.netUp, padded: false))"
+        let keys: Set<URLResourceKey> = [.volumeAvailableCapacityForImportantUsageKey]
+        if let free = try? URL(fileURLWithPath: "/").resourceValues(forKeys: keys).volumeAvailableCapacityForImportantUsage,
+           free > 0 {
+            h[.disk] = L("%@ GB free", gb(UInt64(free)))
+        }
+        if let chip = lastTemps?.chip { h[.sensors] = "\(Int(chip.rounded())) °C" }
+        model.update(s, headlines: h)
     }
 
     // MARK: Animação do ponteiro
