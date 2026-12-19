@@ -112,6 +112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let showTempItem = NSMenuItem(title: L("Show chip temperature"), action: nil, keyEquivalent: "")
     private var diskAlertItems: [NSMenuItem] = []
     private var intervalItems: [NSMenuItem] = []
+    private var appsPerListItems: [NSMenuItem] = []
     private var spacingItems: [NSMenuItem] = []
     private var lastSnapshot: SystemSnapshot?
     private var menuIsOpen = false
@@ -500,7 +501,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func updateNetApps(_ traffic: [AppTraffic]?) {
         guard !rowSubmenuOpen, let traffic else { return } // primeira leitura: só serve de base
-        let busy = traffic.filter { $0.total >= 100 }.sorted { $0.total > $1.total }.prefix(Self.topCount)
+        let busy = traffic.filter { $0.total >= 100 }.sorted { $0.total > $1.total }.prefix(settings.appsPerList)
         netPlaceholder.title = L("No app using the network")
         netPlaceholder.isHidden = !busy.isEmpty
         let rows = Array(busy)
@@ -521,20 +522,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func updateTopApps(_ apps: [AppUsage], cpuReady: Bool) {
         if cpuReady, let top = apps.max(by: { $0.cpu < $1.cpu }), top.cpu >= 1 { lastTopApp = (top.name, Date()) }
         guard !rowSubmenuOpen else { return }
-        let byMemory = apps.sorted { $0.memory > $1.memory }.prefix(Self.topCount)
+        let byMemory = apps.sorted { $0.memory > $1.memory }.prefix(settings.appsPerList)
         fill(memoryAppItems, with: Array(byMemory)) { memoryText($0.memory) }
 
-        let busy = apps.filter { $0.cpu >= 0.1 }.sorted { $0.cpu > $1.cpu }.prefix(Self.topCount)
+        let busy = apps.filter { $0.cpu >= 0.1 }.sorted { $0.cpu > $1.cpu }.prefix(settings.appsPerList)
         cpuPlaceholder.title = cpuReady ? L("No app with relevant usage") : L("Measuring…")
         cpuPlaceholder.isHidden = cpuReady && !busy.isEmpty
         fill(cpuAppItems, with: cpuReady ? Array(busy) : []) { "\(pct($0.cpu))%" }
 
-        let hungry = apps.filter { $0.watts >= 0.05 }.sorted { $0.watts > $1.watts }.prefix(Self.topCount)
+        let hungry = apps.filter { $0.watts >= 0.05 }.sorted { $0.watts > $1.watts }.prefix(settings.appsPerList)
         energyPlaceholder.title = cpuReady ? L("No app using energy") : L("Measuring…")
         energyPlaceholder.isHidden = cpuReady && !hungry.isEmpty
         fill(energyAppItems, with: cpuReady ? Array(hungry) : []) { wattsText($0.watts) }
 
-        let active = apps.filter { $0.disk >= 1_000 }.sorted { $0.disk > $1.disk }.prefix(Self.topCount)
+        let active = apps.filter { $0.disk >= 1_000 }.sorted { $0.disk > $1.disk }.prefix(settings.appsPerList)
         diskPlaceholder.title = cpuReady ? L("No app using the disk") : L("Measuring…")
         diskPlaceholder.isHidden = cpuReady && !active.isEmpty
         fill(diskAppItems, with: cpuReady ? Array(active) : []) {
@@ -739,6 +740,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         spacingParent.submenu = spacingMenu
         menu.addItem(spacingParent)
+
+        let listParent = NSMenuItem(title: L("Apps per list"), action: nil, keyEquivalent: "")
+        let listMenu = NSMenu()
+        listMenu.autoenablesItems = false
+        for count in Settings.appsPerListOptions {
+            let item = NSMenuItem(title: L("%d apps", count), action: #selector(chooseAppsPerList(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = count
+            listMenu.addItem(item)
+            appsPerListItems.append(item)
+        }
+        listParent.submenu = listMenu
+        menu.addItem(listParent)
         menu.addItem(.separator())
 
         let alertsParent = NSMenuItem(title: L("Alerts"), action: nil, keyEquivalent: "")
@@ -849,6 +863,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.state = (item.representedObject as? String) == settings.style.rawValue ? .on : .off
         }
 
+        for item in appsPerListItems {
+            item.state = (item.representedObject as? Int) == settings.appsPerList ? .on : .off
+        }
         for item in intervalItems {
             item.state = (item.representedObject as? Double) == settings.interval ? .on : .off
         }
@@ -1038,6 +1055,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 title: L("Critical memory pressure"),
                 body: L("Pressure is at %d%%. Close heavy apps to avoid slowdowns.", percent))
         }
+    }
+
+    @objc private func chooseAppsPerList(_ sender: NSMenuItem) {
+        guard let count = sender.representedObject as? Int else { return }
+        settings.appsPerList = count
+        syncSettingsItems()
     }
 
     @objc private func chooseInterval(_ sender: NSMenuItem) {

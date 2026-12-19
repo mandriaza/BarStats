@@ -70,7 +70,7 @@ Escolha o que aparece e como. De cima para baixo:
 
 ### Apps que mais consomem
 
-- **Apps que mais usam memória**, **Apps que mais usam CPU**, **Apps que mais usam rede**, **Apps que mais usam disco** e **Apps que mais gastam energia**: os 10 primeiros, com os processos auxiliares que ficam dentro do app somados a ele (os do Chrome, por exemplo, contam como Chrome).
+- **Apps que mais usam memória**, **Apps que mais usam CPU**, **Apps que mais usam rede**, **Apps que mais usam disco** e **Apps que mais gastam energia**: os 5 primeiros (ou 10, em Configurações › Apps por lista), com os processos auxiliares que ficam dentro do app somados a ele (os do Chrome, por exemplo, contam como Chrome).
 - A rede mostra o download e o upload de cada app por segundo (`↓ 4 KB/s  ↑ 96 KB/s`) e esconde quem usa menos de 100 B/s. Vem do `nettop`, que já faz parte do macOS e não pede senha de administrador; a lista aparece cerca de 2 segundos depois de abrir o menu. Programas que abrem e fecham dentro de um intervalo de leitura (como um `curl` rápido) podem não aparecer.
 - O disco mostra a **atividade** de cada app, a leitura e a gravação por segundo (`↓ 8 KB/s  ↑ 189 MB/s`), como a aba Disco do Monitor de Atividade; não é o espaço que o app ocupa. Esconde quem faz menos de 1 KB/s. Um programa que abre e fecha entre duas leituras pode não aparecer. O espaço livre aparece na linha **Disco** do topo do menu.
 - A energia mostra a potência da **CPU** de cada app em watts (`5,5 W`), a partir da energia que o macOS contabiliza por processo (`ri_energy_nj`); não inclui tela, GPU nem o resto do Mac, então é uma comparação entre apps, não o consumo total. Esconde quem gasta menos de 0,05 W.
@@ -97,7 +97,7 @@ Tudo fica no próprio menu e vale na hora:
 - Colorir a pressão, mostrar rótulos, estilo (Texto ou Medidor), número no medidor, medidor colorido.
 - Animar ponteiro e animar números. Com **Reduzir movimento** ligado (Ajustes do Sistema › Acessibilidade › Tela), os valores mudam sem animação.
 - O VoiceOver lê o item da barra como frase ("CPU 22%, GPU 56%, pressão da memória 31%…"), também no estilo medidor, e cada gráfico do histórico com o valor atual e o máximo.
-- Intervalo de atualização e espaçamento (normal ou compacto).
+- Intervalo de atualização, espaçamento (normal ou compacto) e apps por lista (5 ou 10).
 - **Guardar histórico** (ligado por padrão): desligar para de gravar e apaga o arquivo. **Apagar histórico…** limpa o que já foi guardado.
 
 <p align="center"><img src="docs/screenshots/configuracoes.png" width="344" alt="Submenu de configurações"></p>

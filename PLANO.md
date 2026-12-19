@@ -83,6 +83,8 @@
         bundle que o contém) ou nome legível; sem nome, agrupar em "Processos do sistema".
   - [ ] **H4 — Tamanho do menu (Menus: cuidado com o comprimento):** 5 listas de até 10 apps + histórico + ajustes
         passam da altura da tela. Listas com 5 itens por padrão (opção de 10) e menu em blocos estilo widget.
+        Passos (2026-12-19): [x] **H4a** (feito 2026-12-19) opção "Apps por lista" (5 padrão, 10) em Ajustes, listas cortadas por ela;
+        conferir com `--dump-menu` (5 linhas por lista) e `Tools/test-menu.sh`.
   - [ ] **H5 — Janela de Ajustes (Settings, e régua visual do FileDiet):** ~25 opções em submenus de 3 níveis
         (Alertas › CPU alta › limiar). Trocar por "Ajustes…" ⌘, abrindo janela própria (blocos estilo Central de
         Controle, abas fixas, volta ao último painel); no menu ficam só as escolhas rápidas.
@@ -90,6 +92,12 @@
         numbers"… viram "Open at Login", "Show Number on the Gauge", "Animate Numbers". Português segue minúsculas.
   - [ ] **H7 — Cabeçalho estilo widget (régua visual):** topo do menu com anéis de CPU, GPU, memória e um número
         grande cada, em vez de linhas de texto; "0 B/s" fica discreto ou some (zero em destaque parece erro).
+        Passos (2026-12-19): **H7a** `MenuHeaderView` (AppKit, desenho próprio, cores dinâmicas) com 4 blocos CPU,
+        GPU, Memória (anel = pressão, legenda GB usados) e Rede (↓↑, "Parada" quando zero), rótulo de VoiceOver
+        com os valores; **H7b** troca as 5 linhas de texto do topo pelo cabeçalho, `--dump-menu` imprime o resumo
+        dele e os testes seguem passando; **H7c** modo `--render-header <png>` (claro e escuro) para conferir o
+        desenho sem tela; **H7d** medir CPU com o menu fechado (`Tools/medir.sh`) e roteiro do dono: abrir o menu
+        em claro e escuro e ver o cabeçalho atualizar.
   - [ ] **H8 — Medidor no modo claro/escuro da barra (Dark Mode):** o desenho usa `labelColor` resolvido ao criar a
         imagem; conferir na tela real com papel de parede claro e escuro e em duas telas (a barra muda por tela).
   - [ ] **H9 — Sobre o BarStats:** app sem menu de app (LSUIElement); pôr "Sobre o BarStats" no fim do menu.

@@ -65,7 +65,7 @@ Choose what shows up and how. From top to bottom:
 
 ### Top apps
 
-- **Top Apps by Memory**, **by CPU**, **by Network**, **by Disk** and **by Energy Use**: the top 10, with an app's helper processes added to the app (Chrome's helpers, for example, count as Chrome). Processes without an app get a readable name: a binary named after its version shows its folder (`claude`), and system services show their owner (`MTLCompilerService (Metal)`).
+- **Top Apps by Memory**, **by CPU**, **by Network**, **by Disk** and **by Energy Use**: the top 5 (or 10, in Settings › Apps per List), with an app's helper processes added to the app (Chrome's helpers, for example, count as Chrome). Processes without an app get a readable name: a binary named after its version shows its folder (`claude`), and system services show their owner (`MTLCompilerService (Metal)`).
 - Network shows each app's download and upload per second (`↓ 4 KB/s  ↑ 96 KB/s`) and hides anything under 100 B/s. It comes from `nettop`, which ships with macOS and needs no administrator password; the list appears about 2 seconds after the menu opens. Programs that start and stop within one reading interval (like a quick `curl`) may not show up.
 - Disk shows each app's **activity**, reads and writes per second (`↓ 8 KB/s  ↑ 189 MB/s`), like the Disk tab of Activity Monitor; it is not the space an app takes up. It hides anything under 1 KB/s. A program that starts and stops between two readings may not show up. Free space appears on the **Disk** line at the top of the menu.
 - Energy shows each app's **CPU** power in watts (`5.5 W`), from the energy macOS accounts per process (`ri_energy_nj`); it excludes the display, the GPU and the rest of the Mac, so it compares apps rather than measuring total consumption. It hides anything under 0.05 W.
@@ -98,7 +98,7 @@ Everything lives in the menu itself and takes effect right away:
 - Color the pressure, show labels, style (Text or Gauge), number on the gauge, colored gauge.
 - Animate the needle and animate numbers. With **Reduce motion** on (System Settings › Accessibility › Display), values change without animation.
 - VoiceOver reads the menu bar item as a sentence ("CPU 22%, GPU 56%, memory pressure 31%…"), including in gauge style, and each history chart with its now and max values.
-- Update interval and spacing (normal or compact).
+- Update interval, spacing (normal or compact) and apps per list (5 or 10).
 - **Keep History** (on by default): turning it off stops recording and deletes the file. **Clear History…** erases it.
 
 <p align="center"><img src="docs/screenshots/configuracoes.png" width="344" alt="Settings submenu"></p>

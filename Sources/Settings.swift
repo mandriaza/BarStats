@@ -42,6 +42,7 @@ final class Settings {
         static let animateNumbers = "animarNumeros"
         static let animatePointer = "animarPonteiro"
         static let keepHistory = "guardarHistorico"
+        static let appsPerList = "appsPorLista"
     }
 
     /// Intervalos de atualização oferecidos, em segundos.
@@ -72,6 +73,7 @@ final class Settings {
             Key.animateNumbers: true,
             Key.animatePointer: true,
             Key.keepHistory: true,
+            Key.appsPerList: Settings.defaultAppsPerList,
         ])
     }
 
@@ -145,6 +147,18 @@ final class Settings {
             return Settings.intervals.contains(v) ? v : Settings.defaultInterval
         }
         set { defaults.set(newValue, forKey: Key.interval) }
+    }
+
+    /// Quantos apps cada lista mostra (HIG, Menus: menu curto). Padrão 5; 10 para quem quer mais.
+    static let appsPerListOptions = [5, 10]
+    static let defaultAppsPerList = 5
+
+    var appsPerList: Int {
+        get {
+            let v = defaults.integer(forKey: Key.appsPerList)
+            return Settings.appsPerListOptions.contains(v) ? v : Settings.defaultAppsPerList
+        }
+        set { defaults.set(newValue, forKey: Key.appsPerList) }
     }
 
     /// Opções do alerta de chip quente: (°C, minutos). O macOS começa a reduzir o desempenho perto de 100 °C.

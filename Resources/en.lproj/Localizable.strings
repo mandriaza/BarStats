@@ -40,6 +40,8 @@
 "Update interval" = "Update Interval";
 "1 second" = "1 Second";
 "%d seconds" = "%d Seconds";
+"Apps per list" = "Apps per List";
+"%d apps" = "%d Apps";
 "Spacing" = "Spacing";
 "Compact" = "Compact";
 "Normal" = "Normal";
