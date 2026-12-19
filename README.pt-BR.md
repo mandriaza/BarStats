@@ -211,7 +211,7 @@ Precisa só das **Command Line Tools** (`xcode-select --install`), sem Xcode.
 
 ```sh
 ./install.sh   # compila, copia para ~/Applications/BarStats.app e abre
-./build.sh     # só compila: gera build/BarStats.app (assinado ad-hoc)
+./build.sh     # só compila: gera build/app.noindex/BarStats.app (assinado ad-hoc)
 ```
 
 Para regerar o ícone e o banner, e medir o desempenho:

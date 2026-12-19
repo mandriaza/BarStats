@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Mede o consumo de CPU e memória do BarStats (build/BarStats.app) em várias configurações.
+# Mede o consumo de CPU e memória do BarStats (build/app.noindex/BarStats.app) em várias configurações.
 # As opções vão pela linha de comando, então as preferências guardadas não mudam. Durante a
 # medição aparece um segundo BarStats na barra de menus.
 # Uso: Tools/medir.sh [segundos por cenário, padrão 30]
@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 DUR="${1:-30}"
-BIN="build/BarStats.app/Contents/MacOS/BarStats"
+BIN="build/app.noindex/BarStats.app/Contents/MacOS/BarStats"
 CPUT="build/cput"
 [ -x "$BIN" ] || ./build.sh >/dev/null
 swiftc -O Tools/cput.swift -o "$CPUT"

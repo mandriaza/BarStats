@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Compila o BarStats e monta build/BarStats.app (assinado ad-hoc).
+# Compila o BarStats e monta build/app.noindex/BarStats.app (assinado ad-hoc).
 set -euo pipefail
 
 cd "$(dirname "$0")"
 
-APP="build/BarStats.app"
+APP="build/app.noindex/BarStats.app"
 BIN="$APP/Contents/MacOS/BarStats"
 
 Tools/check-strings.py >/dev/null || { Tools/check-strings.py; exit 1; } # toda tradução presente

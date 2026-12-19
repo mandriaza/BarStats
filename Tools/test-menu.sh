@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Testa o conteúdo do menu sem abrir nada na tela: roda o app em modo --dump-menu nos dois idiomas
-# e confere as linhas principais, as traduções e os alertas. Precisa de build/BarStats.app (./build.sh).
+# e confere as linhas principais, as traduções e os alertas. Precisa de build/app.noindex/BarStats.app (./build.sh).
 # Não mexe no app instalado, no teclado nem na carga do Mac.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-BIN="build/BarStats.app/Contents/MacOS/BarStats"
+BIN="build/app.noindex/BarStats.app/Contents/MacOS/BarStats"
 [ -x "$BIN" ] || ./build.sh >/dev/null
 Tools/check-strings.py >/dev/null
 

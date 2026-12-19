@@ -14,7 +14,7 @@ for _ in $(seq 50); do pgrep -x BarStats >/dev/null || break; sleep 0.1; done
 DEST="$HOME/Applications"
 mkdir -p "$DEST"
 rm -rf "$DEST/BarStats.app"
-cp -R build/BarStats.app "$DEST/"
+cp -R build/app.noindex/BarStats.app "$DEST/"
 
 open "$DEST/BarStats.app"
 echo "Instalado em $DEST/BarStats.app"

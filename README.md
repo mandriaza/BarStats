@@ -212,7 +212,7 @@ You only need the **Command Line Tools** (`xcode-select --install`), no Xcode.
 
 ```sh
 ./install.sh   # builds, copies to ~/Applications/BarStats.app and opens it
-./build.sh     # build only: produces build/BarStats.app (ad-hoc signed)
+./build.sh     # build only: produces build/app.noindex/BarStats.app (ad-hoc signed)
 ```
 
 To regenerate the icon and banner, and to measure performance:
