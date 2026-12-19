@@ -12,6 +12,7 @@
 - **Feito:** v1.13.0 (2026-12-11): CPU por núcleo, IP local, Bluetooth (bateria de dispositivos) e modo --json.
 - **Feito:** v2.0.0 (2026-12-11): histórico de 7 dias com resumos e gráficos, local e desligável.
 - **Próximo (estratégia contra o Stats, plano em `~/.claude/plans/nosso-principal-concorrente-hoje-elegant-fairy.md`):** **Notarização/DMG/cask adiada por decisão do usuário até o app estar muito acima dos outros (sem conta Apple Developer por ora)** ; depois itens separados. Publicar comparação de desempenho com o Stats só com números medidos.
+- **A fazer (auditoria das regras, 2026-12-19):** compilar em `build/app.noindex/BarStats.app` em vez de `build/BarStats.app` (regra da skill `instalar-mac`: sem `.noindex` o Spotlight registra a cópia de build no Launchpad). Ajustar `build.sh`, `install.sh` e os scripts de `Tools/` que usam o caminho; conferir com `verificar.sh`.
 
 ## Ideias para depois (decididas em 2026-12-11, em ordem)
 
