@@ -81,7 +81,7 @@
   - [x] **H3 — (feito 2026-12-19) Nomes claros na lista de apps (Menus: rótulo claro):** aparecem "2.1.353",
         "com.apple.appkit.xpc.openAn…", "MTLCompilerService". Trocar por nome do app dono (pai do processo /
         bundle que o contém) ou nome legível; sem nome, agrupar em "Processos do sistema".
-  - [ ] **H4 — Tamanho do menu (Menus: cuidado com o comprimento):** 5 listas de até 10 apps + histórico + ajustes
+  - [x] **H4 — (feito 2026-12-19, v2.2.0) Tamanho do menu (Menus: cuidado com o comprimento):** 5 listas de até 10 apps + histórico + ajustes
         passam da altura da tela. Listas com 5 itens por padrão (opção de 10) e menu em blocos estilo widget.
         Passos (2026-12-19): [x] **H4a** (feito 2026-12-19) opção "Apps por lista" (5 padrão, 10) em Ajustes, listas cortadas por ela;
         conferir com `--dump-menu` (5 linhas por lista) e `Tools/test-menu.sh`.
