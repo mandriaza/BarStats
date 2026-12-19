@@ -21,6 +21,13 @@ swiftc -O -parse-as-library -swift-version 6 \
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 mkdir -p "$APP/Contents/Resources"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+# Ícone em camadas (macOS 26: claro, escuro e tingido) -> Assets.car; o .icns acima serve ao macOS antigo.
+ICTMP="$(mktemp -d)"
+xcrun actool "$PWD/Resources/AppIcon.icon" --compile "$ICTMP" --output-format human-readable-text \
+  --output-partial-info-plist "$ICTMP/p.plist" --app-icon AppIcon --include-all-app-icons \
+  --development-region en --target-device mac --minimum-deployment-target 14.0 --platform macosx >/dev/null
+cp "$ICTMP/Assets.car" "$APP/Contents/Resources/Assets.car"
+rm -rf "$ICTMP"
 for lproj in Resources/*.lproj; do cp -R "$lproj" "$APP/Contents/Resources/"; done
 
 codesign --force -s - "$APP"

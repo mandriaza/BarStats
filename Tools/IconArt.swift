@@ -30,6 +30,20 @@ func drawIcon(_ cg: CGContext) {
                               locations: [0, 1])!
     cg.drawLinearGradient(gradient, start: CGPoint(x: 512, y: 924), end: CGPoint(x: 512, y: 100), options: [])
 
+    drawGauge(cg)
+
+    // Brilho fino na borda de cima
+    cg.restoreGState()
+    cg.saveGState()
+    cg.addPath(bodyPath)
+    cg.setLineWidth(3)
+    cg.setStrokeColor(color(0xFFFFFF, 0.12).cgColor)
+    cg.strokePath()
+    cg.restoreGState()
+}
+
+/// Só o medidor (trilho, faixas, marcas, ponteiro e eixo), sem fundo: camada de frente do ícone em camadas.
+func drawGauge(_ cg: CGContext) {
     // Medidor
     let center = CGPoint(x: 512, y: 470)
     let radius: CGFloat = 270
@@ -88,13 +102,4 @@ func drawIcon(_ cg: CGContext) {
     cg.fillEllipse(in: CGRect(x: center.x - 50, y: center.y - 50, width: 100, height: 100))
     cg.setFillColor(color(0x1B1E26).cgColor)
     cg.fillEllipse(in: CGRect(x: center.x - 20, y: center.y - 20, width: 40, height: 40))
-
-    // Brilho fino na borda de cima
-    cg.restoreGState()
-    cg.saveGState()
-    cg.addPath(bodyPath)
-    cg.setLineWidth(3)
-    cg.setStrokeColor(color(0xFFFFFF, 0.12).cgColor)
-    cg.strokePath()
-    cg.restoreGState()
 }
