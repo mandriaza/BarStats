@@ -149,6 +149,7 @@ struct HistoryPanel: View {
                     .menuStyle(.borderlessButton).fixedSize()
                 }
 
+                AppHistoryCard(store: model.appHistory())
                 Card {
                     VStack(alignment: .leading, spacing: 6) {
                         CardTitle(text: L("What stood out"), symbol: "sparkles", tint: Panel.history.tint)

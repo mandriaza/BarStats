@@ -359,3 +359,74 @@ enum StartupReader {
         return map
     }
 }
+
+// MARK: - GPU por app (T1c)
+
+struct AppGPU: Sendable, Identifiable {
+    let name: String
+    let bundlePath: String?
+    let percent: Double        // % do tempo de GPU desde a leitura anterior
+    var id: String { name + (bundlePath ?? "") }
+}
+
+/// Tempo de GPU acumulado por processo, lido dos clientes do acelerador no IORegistry (sem administrador).
+/// A porcentagem é a diferença entre duas leituras; a primeira só serve de base.
+final class GPUSampler: @unchecked Sendable {
+    private var previous: [pid_t: UInt64] = [:]
+    private var previousTime: UInt64 = 0
+
+    func sample() -> [AppGPU] {
+        var totals: [pid_t: UInt64] = [:]
+        var creators: [pid_t: String] = [:]
+        var iter: io_iterator_t = 0
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOAccelerator"), &iter) == KERN_SUCCESS else { return [] }
+        defer { IOObjectRelease(iter) }
+        while case let accel = IOIteratorNext(iter), accel != 0 {
+            defer { IOObjectRelease(accel) }
+            var kids: io_iterator_t = 0
+            guard IORegistryEntryGetChildIterator(accel, kIOServicePlane, &kids) == KERN_SUCCESS else { continue }
+            defer { IOObjectRelease(kids) }
+            while case let child = IOIteratorNext(kids), child != 0 {
+                defer { IOObjectRelease(child) }
+                var props: Unmanaged<CFMutableDictionary>?
+                guard IORegistryEntryCreateCFProperties(child, &props, kCFAllocatorDefault, 0) == KERN_SUCCESS,
+                      let d = props?.takeRetainedValue() as? [String: Any],
+                      let creator = d["IOUserClientCreator"] as? String, creator.hasPrefix("pid "),
+                      let pid = pid_t(creator.dropFirst(4).prefix { $0.isNumber }) else { continue }
+                let usage = d["AppUsage"] as? [[String: Any]] ?? []
+                let ns = usage.reduce(UInt64(0)) { $0 + ((($1["accumulatedGPUTime"]) as? NSNumber)?.uint64Value ?? 0) }
+                totals[pid, default: 0] += ns
+                if let comma = creator.firstIndex(of: ",") { creators[pid] = creator[creator.index(after: comma)...].trimmingCharacters(in: .whitespaces) }
+            }
+        }
+        let now = DispatchTime.now().uptimeNanoseconds
+        let elapsed = previousTime > 0 ? Double(now - previousTime) : 0
+        var groups: [String: (name: String, path: String?, ns: UInt64)] = [:]
+        for (pid, ns) in totals {
+            let delta = previous[pid].map { ns >= $0 ? ns - $0 : 0 } ?? 0
+            var buffer = [CChar](repeating: 0, count: 4096)
+            let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
+            let path = length > 0 ? String(decoding: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self) : nil
+            let name: String, bundle: String?
+            if let path, let r = path.range(of: ".app/") {
+                bundle = String(path[..<r.lowerBound]) + ".app"
+                name = ((bundle! as NSString).lastPathComponent as NSString).deletingPathExtension
+            } else {
+                var nb = [CChar](repeating: 0, count: 256)
+                proc_name(pid, &nb, UInt32(nb.count))
+                let raw = String(decoding: nb.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+                name = ProcessSampler.readableName(raw.isEmpty ? (creators[pid] ?? "pid \(pid)") : raw, path: path)
+                bundle = nil
+            }
+            let key = bundle ?? "proc:" + name
+            var g = groups[key] ?? (name, bundle, 0)
+            g.ns += delta
+            groups[key] = g
+        }
+        previous = totals
+        previousTime = now
+        guard elapsed > 0 else { return [] }
+        return groups.values.map { AppGPU(name: $0.name, bundlePath: $0.path, percent: min(Double($0.ns) / elapsed * 100, 100 * 8)) }
+            .sorted { $0.percent > $1.percent }
+    }
+}

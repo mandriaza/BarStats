@@ -278,6 +278,7 @@ struct GPUPanel: View {
 
     var body: some View {
         if let g = model.snapshot?.gpu {
+          VStack(alignment: .leading, spacing: 16) {
             Card {
                 HStack(alignment: .top, spacing: 24) {
                     Ring(value: g, tint: Panel.gpu.tint, size: 132)
@@ -288,6 +289,8 @@ struct GPUPanel: View {
                     }
                 }
             }
+            GPUAppsCard()
+          }
         } else {
             EmptyCard(symbol: "cube", text: L("This Mac does not report GPU load."))
         }

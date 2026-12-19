@@ -54,6 +54,17 @@ struct BarStatsApp {
             print(r.map { String(format: "%.1f ms", $0) } ?? "sem resposta")
             exit(r == nil ? 1 : 0)
         }
+        if CommandLine.arguments.contains("--test-apphistory") {
+            let store = AppHistoryStore(fileURL: nil)
+            let now = Date()
+            let a = AppUsage(name: "Teste", bundlePath: nil, memory: 100, cpu: 50, diskRead: 1000, diskWrite: 1000, watts: 2)
+            for i in 0..<60 { store.record([a], elapsed: 60, now: now.addingTimeInterval(Double(i) * 60 - 3600)) }
+            store.record([AppUsage(name: "Quieto", bundlePath: nil, memory: 1, cpu: 0, diskRead: 0, diskWrite: 0, watts: 0)], elapsed: 60, now: now)
+            let t = store.totals(last: 86_400, now: now)
+            let ok = t.count == 1 && abs(t[0].cpuSeconds - 1800) < 1 && abs(t[0].joules - 7200) < 1 && abs(t[0].disk - 7_200_000) < 1
+            print(ok ? "OK apphistory: \(t[0].cpuSeconds) s de CPU, \(t[0].wattHours) Wh" : "ERRO apphistory: \(t)")
+            exit(ok ? 0 : 1)
+        }
         if CommandLine.arguments.contains("--probe") {
             let f = SystemFactsReader.read()
             print("sistema: \(f.model) | \(f.chip) | \(f.coresPerformance)P+\(f.coresEfficiency)E | \(f.os) | térmico \(f.thermal) | swap \(f.swapUsed)/\(f.swapTotal) | comprimida \(f.compressed) | processos \(f.processes)")
@@ -62,6 +73,7 @@ struct BarStatsApp {
             for h in DiskHealthReader.read() { print("saúde: \(h.device) \(h.smart) ssd \(h.solidState) \(h.protocolName)") }
             for i in InterfaceReader.read() { print("interface: \(i.name) \(i.kind) \(i.address) up \(i.isUp) rx \(i.bytesIn) tx \(i.bytesOut)") }
             if let w = WiFiReader.read() { print("wifi: ssid \(w.ssid ?? "nil") rssi \(w.rssi) ruído \(w.noise) \(w.txRate)Mb/s canal \(w.channel) \(w.band) \(w.width) \(w.security) \(w.phy)") } else { print("wifi: nil") }
+            let gs = GPUSampler(); _ = gs.sample(); Thread.sleep(forTimeInterval: 1); let gp = gs.sample(); print("gpu por app: \(gp.prefix(4).map { "\($0.name)=\(String(format: "%.1f", $0.percent))%" })")
             let cn = ConnectionReader.read(); print("conexões: \(cn.count) apps, \(cn.reduce(0) { $0 + $1.established.count }) estabelecidas; ex.: \(cn.prefix(3).map { "\($0.name)=\($0.established.count)" })")
             let st = StartupReader.read(); print("inicialização: \(st.count) itens, \(st.filter { $0.pid != nil }.count) rodando")
             if let p = PowerReader.read() { print("energia: adaptador \(p.adapterWatts.map(String.init) ?? "-")W V \(p.voltage ?? 0) A \(p.amperage ?? 0) temp \(p.batteryTemp ?? 0) cap \(p.designCapacity ?? 0)/\(p.maxCapacity ?? 0) W \(p.systemWatts ?? 0)") }
@@ -149,6 +161,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // Histórico: amostra a cada 10 s reaproveitando a leitura da barra. Em memória só no modo de teste.
     private var history: HistoryStore?
+    private var appHistory: AppHistoryStore?
     private var historyMenu: NSMenu?
     private var lastHistorySample = Date.distantPast
     private var lastTopApp: (name: String, date: Date)?
@@ -205,8 +218,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             tempPolicy = SustainedAlertPolicy(threshold: o.celsius, duration: Double(o.minutes) * 60)
         }
 
-        if settings.keepHistory { history = HistoryStore() }
-        else { try? FileManager.default.removeItem(at: HistoryStore.defaultURL) } // desligado: não deixa arquivo antigo
+        if settings.keepHistory { history = HistoryStore(); appHistory = AppHistoryStore() }
+        else { try? FileManager.default.removeItem(at: HistoryStore.defaultURL); try? FileManager.default.removeItem(at: AppHistoryStore.defaultURL) } // desligado: não deixa arquivo antigo
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.font = barFont
@@ -233,7 +246,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         timer?.invalidate()
         animTimer?.invalidate()
-        if settings.keepHistory { history?.save() }
+        if settings.keepHistory { history?.save(); appHistory?.flush() }
     }
 
     // MARK: Teste sem tela
@@ -495,7 +508,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         clear.hasDestructiveAction = true
         alert.addButton(withTitle: L("Cancel"))
         NSApp.activate()
-        if alert.runModal() == .alertFirstButtonReturn { history?.clear() }
+        if alert.runModal() == .alertFirstButtonReturn { history?.clear(); appHistory?.clear() }
     }
 
     /// Chamado a cada leitura da barra; só grava uma amostra a cada 10 s, sem ler nada a mais do sistema.
@@ -510,6 +523,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let app = lastTopApp.flatMap { now.timeIntervalSince($0.date) < 5 ? $0.name : nil }
         history.append(HistorySample(snapshot: s, date: now, chipTemp: temp, topApp: app))
         history.saveIfDue(now: now)
+        appHistory?.tick(now: now)
     }
 
     // MARK: Apps que mais usam memória e CPU
@@ -903,10 +917,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case keepHistoryItem:
             settings.keepHistory.toggle()
             if settings.keepHistory {
+                appHistory = AppHistoryStore()
                 history = HistoryStore()
             } else { // desligado: para de amostrar e apaga o arquivo
                 history?.clear()
                 history = nil
+                appHistory?.clear(); appHistory = nil
                 try? FileManager.default.removeItem(at: HistoryStore.defaultURL)
             }
         case colorItem: settings.colorPressure.toggle()
@@ -1161,6 +1177,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !mainWindow.isOpen {
             let model = mainWindow.model
             model.history = { [weak self] in self?.history }
+            model.appHistory = { [weak self] in self?.appHistory }
             wireSettingsBridge(model.bridge)
         }
         mainWindow.show(panel: panel, inBack: inBack)

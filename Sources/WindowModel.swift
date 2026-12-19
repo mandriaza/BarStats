@@ -192,6 +192,7 @@ final class LiveModel: ObservableObject {
 
     /// Histórico gravado (nil com o histórico desligado); a janela só lê.
     var history: (@MainActor () -> HistoryStore?) = { nil }
+    var appHistory: (@MainActor () -> AppHistoryStore?) = { nil }
     let bridge: SettingsBridge
     /// O que o painel atual precisa medir além do básico.
     var wantsApps: Bool { [.apps, .cpu, .memory, .disk, .battery, .network, .overview].contains(selection ?? .overview) }

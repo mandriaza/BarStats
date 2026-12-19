@@ -335,3 +335,8 @@
 "Target" = "Target";
 "Sends one small ping every 2 seconds to the target while this card is on screen." = "Sends one small ping every 2 seconds to the target while this card is on screen.";
 "Off by default. BarStats never touches the internet unless you turn this on." = "Off by default. BarStats never touches the internet unless you turn this on.";
+"Apps over time" = "Apps over time";
+"30 days" = "30 days";
+"Collecting… one sample per minute, results appear within a few minutes." = "Collecting… one sample per minute, results appear within a few minutes.";
+"Top apps by GPU" = "Top apps by GPU";
+"No app using the GPU" = "No app using the GPU";

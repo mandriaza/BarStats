@@ -334,3 +334,36 @@ struct ConnectionsCard: View {
         }
     }
 }
+
+// MARK: - GPU: apps
+
+struct GPUAppsCard: View {
+    @State private var apps: [AppGPU] = []
+    @State private var ready = false
+    private let sampler = GPUSampler()
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 8) {
+                CardTitle(text: L("Top apps by GPU"), symbol: "square.grid.2x2.fill", tint: Panel.gpu.tint)
+                let rows = apps.filter { $0.percent >= 0.1 }.prefix(10)
+                if rows.isEmpty {
+                    Text(ready ? L("No app using the GPU") : L("Measuring…")).font(.system(size: 13)).foregroundStyle(.secondary)
+                } else {
+                    ForEach(Array(rows)) { a in
+                        AppRow(name: a.name, bundlePath: a.bundlePath, value: String(format: "%.1f%%", a.percent),
+                               fraction: min(a.percent / max(rows.first?.percent ?? 1, 1), 1), tint: Panel.gpu.tint)
+                    }
+                }
+            }
+        }
+        .task {
+            while !Task.isCancelled {
+                let s = sampler
+                apps = await Task.detached(priority: .utility) { s.sample() }.value
+                ready = true
+                try? await Task.sleep(for: .seconds(3))
+            }
+        }
+    }
+}
