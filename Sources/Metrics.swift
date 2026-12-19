@@ -352,3 +352,38 @@ enum BatteryReader {
         return out
     }
 }
+
+// MARK: - Composição da memória (painel Memória da janela)
+
+/// Como a memória física está dividida, no vocabulário do Monitor de Atividade. Leitura barata, só com a janela aberta.
+struct MemoryComposition: Sendable {
+    let app: UInt64          // memória de apps (internas menos purgáveis)
+    let wired: UInt64        // fixa (wired)
+    let compressed: UInt64   // comprimida
+    let cached: UInt64       // arquivos em cache (externas + purgáveis): o macOS libera quando precisa
+    let free: UInt64
+    let swapUsed: UInt64     // bytes em arquivos de troca
+
+    static func read() -> MemoryComposition? {
+        var stats = vm_statistics64()
+        var count = mach_msg_type_number_t(MemoryLayout<vm_statistics64>.size / MemoryLayout<integer_t>.size)
+        let result = withUnsafeMutablePointer(to: &stats) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                host_statistics64(mach_host_self(), HOST_VM_INFO64, $0, &count)
+            }
+        }
+        guard result == KERN_SUCCESS else { return nil }
+        let page = UInt64(sysconf(_SC_PAGESIZE))
+        let internalPages = UInt64(stats.internal_page_count), purgeable = UInt64(stats.purgeable_count)
+        var swap = xsw_usage()
+        var size = MemoryLayout<xsw_usage>.size
+        let swapOK = sysctlbyname("vm.swapusage", &swap, &size, nil, 0) == 0
+        return MemoryComposition(
+            app: (internalPages > purgeable ? internalPages - purgeable : 0) * page,
+            wired: UInt64(stats.wire_count) * page,
+            compressed: UInt64(stats.compressor_page_count) * page,
+            cached: (UInt64(stats.external_page_count) + purgeable) * page,
+            free: UInt64(stats.free_count) * page,
+            swapUsed: swapOK ? swap.xsu_used : 0)
+    }
+}

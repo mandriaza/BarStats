@@ -93,9 +93,25 @@ Choose what shows up and how. From top to bottom:
 - Nothing leaves the Mac. Turn off **Keep History** in Settings to stop recording and delete the file, or use **Clear History…** to erase it.
 - Limits: the charts always cover a fixed 24 hours. The most active app is only recorded while the app lists are being measured (menu open), and the summary uses 80% as the threshold for critical memory pressure.
 
+### The window
+
+Besides the menu bar, BarStats has an optional window (**Open BarStats…**, ⌘O). It only exists while it is open: closing it returns the app to menu bar only, with nothing running for it.
+
+- **Overview:** big rings for CPU, GPU, memory and network, plus cards for disk, battery and temperature; click a card to open its panel.
+- **Hardware panels:** CPU (live chart, efficiency and performance cores in different colors), GPU, Memory (pressure, composition, swap), Network (speeds, local addresses), Disk (space and activity), Battery (state, health, cycles), Temperatures and Bluetooth. Hover any chart to read exact values.
+- **Apps:** full lists by CPU, memory, network, disk or energy, with search and the same actions as the menu (Quit, Force Quit with confirmation, Show in Finder). BarStats, Finder, Dock and the login window can never be quit.
+- **History:** 1 hour to 7 days, bigger charts with a hover tooltip, and the plain-language summary.
+- **Settings** (⌘,): every option in one place; the menu keeps only the quick choices.
+
+<p align="center"><img src="docs/screenshots/janela-visao-geral.png" width="760" alt="BarStats window, Overview panel, in light and dark mode"></p>
+
+<p align="center"><img src="docs/screenshots/janela-cpu-apps.png" width="760" alt="BarStats window, CPU and Apps panels"></p>
+
+<p align="center"><img src="docs/screenshots/janela-historico-ajustes.png" width="760" alt="BarStats window, History and Settings panels"></p>
+
 ### Settings
 
-Everything lives in the menu itself and takes effect right away:
+The full list is in the window (**All Settings…**, ⌘,); the menu itself only keeps the quick choices (what to show in the bar and the style). Everything takes effect right away:
 
 - Show or hide CPU, GPU, pressure and network (at least one always stays on).
 - **Show chip temperature** puts `TEMP 45°` in the menu bar (off by default; see below).
@@ -109,7 +125,7 @@ Everything lives in the menu itself and takes effect right away:
 
 ### Alerts
 
-Under **Settings › Alerts** there are four macOS notifications, all off by default:
+In the window, under **Settings › Alerts**, there are four macOS notifications, all off by default:
 
 - **Notify when memory pressure is critical:** notifies when pressure turns critical and repeats at most every 10 minutes while it stays that way; swinging between warning and critical does not cause repeated alerts.
 - **High CPU for several minutes:** choose 70%, 80% or 90% for 5 minutes, or 90% for 10 minutes (average over all cores). The count only resets if usage stays below the limit for more than 30 seconds or the Mac sleeps; after notifying, it repeats at most every 30 minutes.

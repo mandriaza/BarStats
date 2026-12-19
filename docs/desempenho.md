@@ -106,3 +106,19 @@ máquina ao longo de uma semana.
 Limites conhecidos: os gráficos têm janela fixa de 24 h; o app mais ativo só é registrado quando a
 lista de processos está sendo medida (menu aberto); o resumo de "pressão crítica" usa 80% como
 limiar.
+
+## Janela (v2.3.0)
+
+A janela só existe aberta: fechada, o app segue como antes (0,41% de CPU parado, texto, 2 s). Aberta, ela tem
+leituras próprias (a cada 2 s, sem mexer nas da barra) e só mede processos quando o painel mostra apps.
+
+| Cenário (`Tools/medir.sh`, 20 s, janela atrás das outras) | CPU | Memória |
+|---|---|---|
+| Janela fechada | 0,41% | 20 MB |
+| Visão geral | 2,2% | 53 MB |
+| Painel CPU | 1,9% | 51 MB |
+| Ajustes | 1,0% | 54 MB |
+
+Lição: com as animações implícitas dos anéis e gráficos a Visão geral gastava 12% e fazia ~60 despertares/s
+(redesenho contínuo); `.transaction { $0.animation = nil }` nos gráficos e sem `.animation` nos anéis levou a 2,2%.
+Limite do método: janela coberta pode desenhar menos que uma à vista; conferir com a janela à vista (roteiro do dono).

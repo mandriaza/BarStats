@@ -17,7 +17,7 @@ struct BarStatsApp {
         // Grava cada painel da janela em claro e escuro, com a janela atrás das outras.
         if let i = CommandLine.arguments.firstIndex(of: "--capture"), i + 1 < CommandLine.arguments.count {
             let folder = URL(fileURLWithPath: CommandLine.arguments[i + 1])
-            exit(MainWindowController.capture(to: folder) { delegate.feed($0, fresh: true) } ? 0 : 1)
+            exit(MainWindowController.capture(to: folder, settings: delegate.settings, history: AppDelegate.syntheticHistory()) ? 0 : 1)
         }
         // Desenha o cabeçalho do menu em PNG (claro e escuro), sem abrir nada na tela.
         if let i = CommandLine.arguments.firstIndex(of: "--render-header"), i + 1 < CommandLine.arguments.count {
@@ -49,7 +49,7 @@ struct BarStatsApp {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let sampler = MetricsSampler()
-    private let settings = Settings()
+    let settings = Settings()
     private var statusItem: NSStatusItem?
     private var timer: Timer?
 
@@ -70,7 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var iconCache: [String: NSImage] = [:]
     private static let topCount = 10
 
-    private let mainWindow = MainWindowController()
+    private lazy var mainWindow = MainWindowController(settings: settings)
     private let headerView = MenuHeaderView()
     private let headerItem = NSMenuItem()
     // Linhas de texto das métricas principais: fora do menu (o cabeçalho as mostra), servem ao
@@ -139,6 +139,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var animTo: [String: Double] = [:]
     private var animStart = Date()
     private var animTimer: Timer?
+    private var appearanceObservation: NSKeyValueObservation?
     private var renderKey = "" // resumo do que está desenhado na barra, para pular quadros iguais
     /// Quadros por segundo da animação. Cada quadro faz o macOS redesenhar o item da barra, e é
     /// isso que custa CPU (veja docs/desempenho.md); 12 ainda parece contínuo num ponteiro tão pequeno.
@@ -180,10 +181,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.button?.font = barFont
         item.menu = buildMenu()
         statusItem = item
+        // H8: a barra muda de aparência por tela e por papel de parede; redesenha o medidor quando mudar.
+        appearanceObservation = item.button?.observe(\.effectiveAppearance, options: [.new]) { [weak self] _, _ in
+            MainActor.assumeIsolated {
+                self?.renderKey = ""
+                self?.updateBar()
+            }
+        }
 
         refresh()
 
         scheduleTimer()
+        if CommandLine.arguments.contains("--window-back") { // medição (Tools/medir.sh)
+            let args = CommandLine.arguments
+            let panel = args.firstIndex(of: "--window-panel").flatMap { i in args.indices.contains(i + 1) ? Panel(rawValue: args[i + 1]) : nil }
+            showWindow(panel: panel, inBack: true)
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -235,7 +248,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// 24 h de amostras inventadas: um trecho de CPU alta (Safari) e aquecimento do chip.
-    private static func syntheticHistory() -> HistoryStore {
+    static func syntheticHistory() -> HistoryStore {
         let store = HistoryStore(fileURL: nil)
         let now = Date()
         let start = now.addingTimeInterval(-historyWindow)
@@ -352,7 +365,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         openItem.target = self
         menu.addItem(openItem)
 
-        let settingsItem = NSMenuItem(title: L("Settings"), action: nil, keyEquivalent: "")
+        let settingsItem = NSMenuItem(title: L("Menu bar"), action: nil, keyEquivalent: "")
         settingsItem.submenu = buildSettingsMenu()
         menu.addItem(settingsItem)
 
@@ -715,7 +728,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         menu.autoenablesItems = false
 
-        for item in [showCPUItem, showGPUItem, showPressureItem, showNetworkItem, showTempItem, colorItem] {
+        for item in [showCPUItem, showGPUItem, showPressureItem, showNetworkItem] {
             item.target = self
             item.action = #selector(toggleSetting(_:))
             menu.addItem(item)
@@ -735,66 +748,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         styleParent.submenu = styleMenu
         menu.addItem(styleParent)
-        for item in [showLabelsItem, gaugeNumberItem, gaugeColorItem, animatePointerItem, animateItem] {
-            item.target = self
-            item.action = #selector(toggleSetting(_:))
-            menu.addItem(item)
-        }
         menu.addItem(.separator())
-
-        let intervalParent = NSMenuItem(title: L("Update interval"), action: nil, keyEquivalent: "")
-        let intervalMenu = NSMenu()
-        intervalMenu.autoenablesItems = false
-        for seconds in Settings.intervals {
-            let item = NSMenuItem(title: seconds == 1 ? L("1 second") : L("%d seconds", Int(seconds)),
-                                  action: #selector(chooseInterval(_:)), keyEquivalent: "")
-            item.target = self
-            item.representedObject = seconds
-            intervalMenu.addItem(item)
-            intervalItems.append(item)
-        }
-        intervalParent.submenu = intervalMenu
-        menu.addItem(intervalParent)
-
-        let spacingParent = NSMenuItem(title: L("Spacing"), action: nil, keyEquivalent: "")
-        let spacingMenu = NSMenu()
-        spacingMenu.autoenablesItems = false
-        for option in Spacing.allCases {
-            let item = NSMenuItem(title: option == .compact ? L("Compact") : L("Normal"),
-                                  action: #selector(chooseSpacing(_:)), keyEquivalent: "")
-            item.target = self
-            item.representedObject = option.rawValue
-            spacingMenu.addItem(item)
-            spacingItems.append(item)
-        }
-        spacingParent.submenu = spacingMenu
-        menu.addItem(spacingParent)
-
-        let listParent = NSMenuItem(title: L("Apps per list"), action: nil, keyEquivalent: "")
-        let listMenu = NSMenu()
-        listMenu.autoenablesItems = false
-        for count in Settings.appsPerListOptions {
-            let item = NSMenuItem(title: L("%d apps", count), action: #selector(chooseAppsPerList(_:)), keyEquivalent: "")
-            item.target = self
-            item.representedObject = count
-            listMenu.addItem(item)
-            appsPerListItems.append(item)
-        }
-        listParent.submenu = listMenu
-        menu.addItem(listParent)
-        menu.addItem(.separator())
-
-        let alertsParent = NSMenuItem(title: L("Alerts"), action: nil, keyEquivalent: "")
-        alertsParent.submenu = buildAlertsMenu()
-        menu.addItem(alertsParent)
-        menu.addItem(.separator())
-
-        keepHistoryItem.target = self
-        keepHistoryItem.action = #selector(toggleSetting(_:))
-        menu.addItem(keepHistoryItem)
-        clearHistoryItem.target = self
-        clearHistoryItem.action = #selector(clearHistory(_:))
-        menu.addItem(clearHistoryItem)
+        let more = NSMenuItem(title: L("All Settings…"), action: #selector(openSettingsWindow(_:)), keyEquivalent: ",")
+        more.target = self
+        menu.addItem(more)
 
         syncSettingsItems()
         return menu
@@ -958,7 +915,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// Liga um alerta só se o macOS deixar notificar; senão mostra como ativar e mantém desligado.
-    private func enableAlert(_ apply: @escaping @MainActor () -> Void) {
+    private func enableAlert(_ apply: @escaping @MainActor () -> Void, done: @escaping @MainActor () -> Void = {}) {
         Task { @MainActor in
             if await Notifier.authorize() {
                 apply()
@@ -966,11 +923,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 showNotificationsDisabledAlert()
             }
             syncSettingsItems()
+            done()
         }
     }
 
     @objc private func chooseCPUAlert(_ sender: NSMenuItem) {
         guard let option = sender.representedObject as? Int else { return }
+        applyCPUAlert(option) {}
+    }
+
+    private func applyCPUAlert(_ option: Int, done: @escaping @MainActor () -> Void) {
         let apply: @MainActor () -> Void = { [self] in
             settings.alertCPU = option
             cpuPolicy.reset()
@@ -979,22 +941,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 cpuPolicy = SustainedAlertPolicy(threshold: o.percent, duration: Double(o.minutes) * 60)
             }
         }
-        if option == 0 { apply(); syncSettingsItems() } else { enableAlert(apply) }
+        if option == 0 { apply(); syncSettingsItems(); done() } else { enableAlert(apply, done: done) }
     }
 
     @objc private func chooseDiskAlert(_ sender: NSMenuItem) {
         guard let index = sender.representedObject as? Int else { return }
+        applyDiskAlert(index) {}
+    }
+
+    private func applyDiskAlert(_ index: Int, done: @escaping @MainActor () -> Void) {
         let gb = index == 0 ? 0 : Settings.diskAlertOptions[index - 1]
         let apply: @MainActor () -> Void = { [self] in
             settings.alertDiskGB = gb
             diskPolicy = LowSpaceAlertPolicy(limitBytes: UInt64(gb) * 1_000_000_000)
             lastDiskCheck = .distantPast // confere já na próxima leitura
         }
-        if gb == 0 { apply(); syncSettingsItems() } else { enableAlert(apply) }
+        if gb == 0 { apply(); syncSettingsItems(); done() } else { enableAlert(apply, done: done) }
     }
 
     @objc private func chooseTempAlert(_ sender: NSMenuItem) {
         guard let option = sender.representedObject as? Int else { return }
+        applyTempAlert(option) {}
+    }
+
+    private func applyTempAlert(_ option: Int, done: @escaping @MainActor () -> Void) {
         let apply: @MainActor () -> Void = { [self] in
             settings.alertTemp = option
             if option > 0 {
@@ -1004,7 +974,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             tempPolicy.reset()
         }
-        if option == 0 { apply(); syncSettingsItems() } else { enableAlert(apply) }
+        if option == 0 { apply(); syncSettingsItems(); done() } else { enableAlert(apply, done: done) }
     }
 
     /// Lê os sensores de tempos em tempos, só se algo precisar (barra ou alerta), e confere o alerta.
@@ -1147,37 +1117,69 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func tick(_ timer: Timer) {
         refresh()
-        if mainWindow.isOpen { feed(mainWindow.model) }
     }
 
     // MARK: Janela
 
     @objc private func openWindow(_ sender: NSMenuItem) {
-        mainWindow.show()
-        feed(mainWindow.model)
+        showWindow(panel: nil)
+    }
+
+    /// Abre a janela (no painel pedido) e liga os ajustes dela ao app.
+    private func showWindow(panel: Panel?, inBack: Bool = false) {
+        if !mainWindow.isOpen {
+            let model = mainWindow.model
+            model.history = { [weak self] in self?.history }
+            wireSettingsBridge(model.bridge)
+        }
+        mainWindow.show(panel: panel, inBack: inBack)
+    }
+
+    @objc func openSettingsWindow(_ sender: NSMenuItem) {
+        showWindow(panel: .settings)
+    }
+
+    private func wireSettingsBridge(_ b: SettingsBridge) {
+        b.onEvent = { [weak self] event in
+            guard let self else { return }
+            switch event {
+            case .bar, .appsPerList: break
+            case .interval: scheduleTimer()
+            case .temperature: lastTempRead = .distantPast
+            case .history:
+                if settings.keepHistory { history = HistoryStore() } else {
+                    history?.clear()
+                    history = nil
+                    try? FileManager.default.removeItem(at: HistoryStore.defaultURL)
+                }
+                mainWindow.model.historyRevision += 1
+            }
+            syncSettingsItems()
+            if event == .bar || event == .temperature { updateBar() }
+        }
+        b.setCriticalAlert = { [weak self] on in
+            guard let self else { return }
+            if !on { settings.alertCritical = false; syncSettingsItems(); b.refresh(); return }
+            Task { @MainActor in
+                if await Notifier.authorize() { self.settings.alertCritical = true; self.alertPolicy.reset() }
+                else { self.showNotificationsDisabledAlert() }
+                self.syncSettingsItems(); b.refresh()
+            }
+        }
+        b.setCPUAlert = { [weak self] option in self?.applyCPUAlert(option) { b.refresh() } }
+        b.setDiskAlert = { [weak self] index in self?.applyDiskAlert(index) { b.refresh() } }
+        b.setTempAlert = { [weak self] option in self?.applyTempAlert(option) { b.refresh() } }
+        b.sendTest = { [weak self] in self?.testNotification(NSMenuItem()) }
+        b.clearHistory = { [weak self] in
+            guard let self else { return }
+            self.clearHistory(NSMenuItem())
+            self.mainWindow.model.historyRevision += 1
+        }
     }
 
     @objc private func showAbout(_ sender: NSMenuItem) {
         NSApp.activate()
         NSApp.orderFrontStandardAboutPanel(nil)
-    }
-
-    /// Passa a última leitura à janela, com o valor curto de cada painel. Lê na hora se ainda não houver leitura.
-    func feed(_ model: LiveModel, fresh: Bool = false) {
-        let s = fresh ? sampler.sample() : (lastSnapshot ?? sampler.sample())
-        lastSnapshot = s
-        var h: [Panel: String] = [.cpu: "\(pct(s.cpu))%"]
-        h[.gpu] = s.gpu.map { "\(pct($0))%" } ?? "–"
-        h[.memory] = s.pressure.map { "\(pct($0.percent))%" } ?? "\(gb(s.ramUsed)) GB"
-        h[.network] = s.netDown + s.netUp < 1_000 ? L("Idle")
-            : "↓ \(speedText(s.netDown, padded: false))  ↑ \(speedText(s.netUp, padded: false))"
-        let keys: Set<URLResourceKey> = [.volumeAvailableCapacityForImportantUsageKey]
-        if let free = try? URL(fileURLWithPath: "/").resourceValues(forKeys: keys).volumeAvailableCapacityForImportantUsage,
-           free > 0 {
-            h[.disk] = L("%@ GB free", gb(UInt64(free)))
-        }
-        if let chip = lastTemps?.chip { h[.sensors] = "\(Int(chip.rounded())) °C" }
-        model.update(s, headlines: h)
     }
 
     // MARK: Animação do ponteiro

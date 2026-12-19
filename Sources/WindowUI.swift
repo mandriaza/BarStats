@@ -57,7 +57,7 @@ struct RootView: View {
     }
 }
 
-/// Painel à direita: cabeçalho com ícone, título e valor ao vivo; o conteúdo chega nos passos J3–J7.
+/// Painel à direita: cabeçalho com ícone, título e valor ao vivo, e o conteúdo do painel.
 struct PanelView: View {
     let panel: Panel
     @ObservedObject var model: LiveModel
@@ -66,7 +66,7 @@ struct PanelView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 PanelHeader(panel: panel, headline: model.headlines[panel])
-                ComingSoonCard(panel: panel)
+                PanelContent(panel: panel, model: model)
             }
             .padding(.horizontal, 32)
             .padding(.vertical, 28)
@@ -98,19 +98,26 @@ struct PanelHeader: View {
     }
 }
 
-/// Cartão provisório do esqueleto (J2): some quando o painel ganha conteúdo.
-private struct ComingSoonCard: View {
+/// Conteúdo de cada painel (J3–J7).
+struct PanelContent: View {
     let panel: Panel
+    @ObservedObject var model: LiveModel
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "hammer.fill").foregroundStyle(panel.tint)
-            Text(L("This panel is being built.")).foregroundStyle(.secondary)
+        switch panel {
+        case .overview: OverviewPanel(model: model)
+        case .cpu: CPUPanel(model: model)
+        case .gpu: GPUPanel(model: model)
+        case .memory: MemoryPanel(model: model)
+        case .network: NetworkPanel(model: model)
+        case .disk: DiskPanel(model: model)
+        case .battery: BatteryPanel(model: model)
+        case .sensors: SensorsPanel(model: model)
+        case .bluetooth: BluetoothPanel(model: model)
+        case .apps: AppsPanel(model: model)
+        case .history: HistoryPanel(model: model)
+        case .settings: SettingsPanel(model: model)
         }
-        .font(.system(size: 13))
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.card.opacity(0.85), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }
 

@@ -14,7 +14,7 @@ mkdir -p "$APP/Contents/MacOS"
 swiftc -O -parse-as-library -swift-version 6 \
     -target "$(uname -m)-apple-macosx14.0" \
     -framework AppKit -framework IOKit -framework ServiceManagement -framework UserNotifications \
-    -framework SystemConfiguration \
+    -framework SystemConfiguration -framework SwiftUI -framework Charts \
     Sources/*.swift \
     -o "$BIN"
 

@@ -92,9 +92,25 @@ Escolha o que aparece e como. De cima para baixo:
   </tr>
 </table>
 
+### A janela
+
+Além da barra de menus, o BarStats tem uma janela opcional (**Abrir o BarStats…**, ⌘O). Ela só existe enquanto está aberta: ao fechar, o app volta a ser só barra, sem nada rodando para ela.
+
+- **Visão geral:** anéis grandes de CPU, GPU, memória e rede, mais cartões de disco, bateria e temperatura; clique num cartão para abrir o painel.
+- **Painéis de hardware:** CPU (gráfico ao vivo, núcleos de eficiência e de desempenho em cores diferentes), GPU, Memória (pressão, composição, swap), Rede (velocidades, endereços locais), Disco (espaço e atividade), Bateria (estado, saúde, ciclos), Temperaturas e Bluetooth. Passe o mouse em qualquer gráfico para ler os valores exatos.
+- **Apps:** listas completas por CPU, memória, rede, disco ou energia, com busca e as mesmas ações do menu (Encerrar, Forçar encerramento com confirmação, Mostrar no Finder). BarStats, Finder, Dock e a janela de login nunca podem ser encerrados.
+- **Histórico:** de 1 hora a 7 dias, gráficos maiores com dica ao passar o mouse e o resumo em linguagem simples.
+- **Configurações** (⌘,): todas as opções num só lugar; o menu fica só com as escolhas rápidas.
+
+<p align="center"><img src="docs/screenshots/janela-visao-geral.png" width="760" alt="Janela do BarStats, painel Visão geral, em claro e escuro"></p>
+
+<p align="center"><img src="docs/screenshots/janela-cpu-apps.png" width="760" alt="Janela do BarStats, painéis CPU e Apps"></p>
+
+<p align="center"><img src="docs/screenshots/janela-historico-ajustes.png" width="760" alt="Janela do BarStats, painéis Histórico e Configurações"></p>
+
 ### Configurações
 
-Tudo fica no próprio menu e vale na hora:
+A lista completa fica na janela (**Todas as configurações…**, ⌘,); o próprio menu guarda só as escolhas rápidas (o que mostrar na barra e o estilo). Tudo vale na hora:
 
 - Mostrar ou esconder CPU, GPU, pressão e rede (pelo menos um fica sempre ligado).
 - **Mostrar temperatura do chip** coloca `TEMP 45°` na barra de menus (desligado de início; veja abaixo).
@@ -108,7 +124,7 @@ Tudo fica no próprio menu e vale na hora:
 
 ### Alertas
 
-Em **Configurações › Alertas** há quatro avisos por notificação do macOS, todos desligados de início:
+Na janela, em **Configurações › Alertas**, há quatro avisos por notificação do macOS, todos desligados de início:
 
 - **Avisar quando a pressão ficar crítica:** avisa ao entrar em pressão crítica e repete no máximo a cada 10 minutos enquanto continuar assim; oscilar entre aviso e crítica não gera avisos repetidos.
 - **CPU alta por vários minutos:** escolha entre 70%, 80% ou 90% por 5 minutos, ou 90% por 10 minutos (média de todos os núcleos). A contagem só zera se o uso ficar abaixo do limite por mais de 30 segundos ou se o Mac dormir; depois de avisar, repete no máximo a cada 30 minutos.

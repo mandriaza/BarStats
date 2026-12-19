@@ -11,6 +11,8 @@
 - **Feito:** v1.12.0 (2026-12-11): ações nos apps (encerrar, forçar encerramento com confirmação, mostrar no Finder) em todas as listas; só para apps .app, nunca BarStats, Finder, Dock nem loginwindow.
 - **Feito:** v1.13.0 (2026-12-11): CPU por núcleo, IP local, Bluetooth (bateria de dispositivos) e modo --json.
 - **Feito:** v2.0.0 (2026-12-11): histórico de 7 dias com resumos e gráficos, local e desligável.
+- **Feito (2026-12-19, v2.3.0):** fase Janela completa (J3–J8) e H5/H8. Janela com Visão geral (anéis), painéis CPU/GPU/Memória/Rede/Disco/Bateria/Temperaturas/Bluetooth, Apps (busca e ações), Histórico (1 h–7 d, dica ao passar o mouse) e Ajustes (⌘,); menu enxuto (só o que mostrar na barra e o estilo, mais "Todas as configurações…"). Consumo (`Tools/medir.sh`, janela atrás das outras): fechada 0,41%; aberta na Visão geral ~2,2% e no painel CPU ~1,9% (eram 12% antes de tirar as animações implícitas dos anéis e gráficos). **Falta:** H10 (ícone escuro/tingido: precisa do Xcode); roteiro do dono abaixo.
+- **Roteiro do dono (fase J/H, 2026-12-19):** (1) abrir pelo menu (⌘O) e passar por todos os painéis em claro e escuro; (2) passar o mouse nos gráficos e ver a dica; (3) em Apps, abrir o menu "…" de um app de teste e encerrar; (4) Ajustes: mudar estilo/intervalo e ver a barra reagir, ligar um alerta; (5) com a janela à vista, conferir o consumo no Monitor de Atividade (alvo < 5% parado); (6) H8: papel de parede claro e escuro, em duas telas, medidor legível; (7) bateria "carregando"/"na bateria" e temperaturas ao vivo no painel; (8) VoiceOver nos painéis; (9) recapturar `docs/screenshots/menu.png`.
 - **Próximo (estratégia contra o Stats, plano em `~/.claude/plans/nosso-principal-concorrente-hoje-elegant-fairy.md`):** **Notarização/DMG/cask adiada por decisão do usuário até o app estar muito acima dos outros (sem conta Apple Developer por ora)** ; depois itens separados. Publicar comparação de desempenho com o Stats só com números medidos.
 - **A fazer (auditoria das regras, 2026-12-19):** compilar em `build/app.noindex/BarStats.app` em vez de `build/BarStats.app` (regra da skill `instalar-mac`: sem `.noindex` o Spotlight registra a cópia de build no Launchpad). Ajustar `build.sh`, `install.sh` e os scripts de `Tools/` que usam o caminho; conferir com `verificar.sh`.
 
@@ -50,13 +52,13 @@ Passos a detalhar ao começar a fase (um por vez, cada um termina em algo que se
       Confere: compila, capturas saem e são olhadas.
       **Roteiro do dono (J1/J2):** abrir pelo menu (⌘O), ver o Dock aparecer, trocar de painel, fechar (⌘W) e ver o
       Dock sumir; Sobre o BarStats pelo menu da barra. **Próximo: J3** (visão geral com anéis grandes e cartões).
-- [ ] **J3** Visão geral: anéis grandes de CPU, GPU, memória e rede, cartões de disco, bateria e temperatura.
-- [ ] **J4** Painéis de detalhe: CPU (núcleos E/P, gráfico ao vivo), GPU, Memória (pressão, composição), Rede,
+- [x] **J3** (feito 2026-12-19) Visão geral: anéis grandes de CPU, GPU, memória e rede, cartões de disco, bateria e temperatura.
+- [x] **J4** (feito 2026-12-19) Painéis de detalhe: CPU (núcleos E/P, gráfico ao vivo), GPU, Memória (pressão, composição), Rede,
       Disco (espaço e atividade), Bateria (saúde, ciclos), Temperaturas, Bluetooth.
-- [ ] **J5** Apps: listas completas com busca e ações (encerrar, Finder), as mesmas regras de segurança do menu.
-- [ ] **J6** Histórico: 7 dias com gráficos maiores, dica ao passar o mouse e escolha do período.
-- [ ] **J7** Ajustes (absorve o H5): painéis de Ajustes na janela; no menu ficam só as escolhas rápidas.
-- [ ] **J8** Desempenho e HIG: CPU com a janela aberta parada < 5% e fechada igual à de hoje (`Tools/medir.sh`);
+- [x] **J5** (feito 2026-12-19) Apps: listas completas com busca e ações (encerrar, Finder), as mesmas regras de segurança do menu.
+- [x] **J6** (feito 2026-12-19) Histórico: 7 dias com gráficos maiores, dica ao passar o mouse e escolha do período.
+- [x] **J7** (feito 2026-12-19) Ajustes (absorve o H5): painéis de Ajustes na janela; no menu ficam só as escolhas rápidas.
+- [x] **J8** (feito 2026-12-19) Desempenho e HIG: CPU com a janela aberta parada < 5% e fechada igual à de hoje (`Tools/medir.sh`);
       revisão HIG (Windows, Sidebars, Settings, Charts, Dark Mode, Accessibility, Motion); README com capturas.
 
 ## Revisão HIG (pedido do dono, 2026-12-18)
@@ -111,7 +113,7 @@ Passos a detalhar ao começar a fase (um por vez, cada um termina em algo que se
         passam da altura da tela. Listas com 5 itens por padrão (opção de 10) e menu em blocos estilo widget.
         Passos (2026-12-19): [x] **H4a** (feito 2026-12-19) opção "Apps por lista" (5 padrão, 10) em Ajustes, listas cortadas por ela;
         conferir com `--dump-menu` (5 linhas por lista) e `Tools/test-menu.sh`.
-  - [ ] **H5 — (vai junto com o J7 da fase Janela) Janela de Ajustes (Settings, e régua visual do FileDiet):** ~25 opções em submenus de 3 níveis
+  - [x] **H5 — (feito 2026-12-19 no J7: janela de Ajustes ⌘, e menu enxuto) Janela de Ajustes (Settings, e régua visual do FileDiet):** ~25 opções em submenus de 3 níveis
         (Alertas › CPU alta › limiar). Trocar por "Ajustes…" ⌘, abrindo janela própria (blocos estilo Central de
         Controle, abas fixas, volta ao último painel); no menu ficam só as escolhas rápidas.
   - [x] **H6 — (feito 2026-12-19) Maiúsculas no inglês (Menus: title-style):** "Open at login", "Show number on the gauge", "Animate
@@ -125,8 +127,8 @@ Passos a detalhar ao começar a fase (um por vez, cada um termina em algo que se
         CPU parada não muda: o cabeçalho só se atualiza com o menu aberto (`menuIsOpen`), por isso `medir.sh` não
         foi rodado. **Roteiro do dono:** abrir o menu em claro e escuro, ver os anéis andarem a cada leitura, ouvir
         o cabeçalho no VoiceOver e recapturar `docs/screenshots/menu.png` (a atual ainda mostra as linhas antigas).
-  - [ ] **H8 — Medidor no modo claro/escuro da barra (Dark Mode):** o desenho usa `labelColor` resolvido ao criar a
+  - [x] **H8 — (feito 2026-12-19 em código: KVO de `effectiveAppearance` redesenha a barra; falta o roteiro do dono na tela real) Medidor no modo claro/escuro da barra (Dark Mode):** o desenho usa `labelColor` resolvido ao criar a
         imagem; conferir na tela real com papel de parede claro e escuro e em duas telas (a barra muda por tela).
   - [x] **H9 — (feito 2026-12-19 no J1) Sobre o BarStats:** app sem menu de app (LSUIElement); pôr "Sobre o BarStats" no fim do menu.
-  - [ ] **H10 — Ícone (App icons):** só `AppIcon.icns`; fazer versões escura e tingida do macOS 26 (Icon Composer
+  - [ ] **H10 — (BLOQUEADO: sem Xcode não há `actool`/Icon Composer; precisa do Xcode instalado) Ícone (App icons):** só `AppIcon.icns`; fazer versões escura e tingida do macOS 26 (Icon Composer
         ou icns com variantes), mantendo o desenho.

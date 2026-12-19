@@ -37,3 +37,8 @@ rodar "medidor, só números, 2 s    " -estilo gauge -animarPonteiro NO -animarN
 rodar "medidor, só ponteiro, 2 s   " -estilo gauge -animarPonteiro YES -animarNumeros NO
 rodar "medidor, tudo animado, 2 s  " -estilo gauge -animarPonteiro YES -animarNumeros YES
 rodar "medidor, tudo animado, 1 s  " -estilo gauge -animarPonteiro YES -animarNumeros YES -intervalo 1
+
+# Janela (fase J): aberta atrás das outras (nada aparece na frente nem rouba o foco). Janela coberta pode
+# desenhar menos que uma visível; a conferência com a janela à vista é roteiro do dono (docs/roadmap.md).
+rodar "janela fechada (padrão)     " -estilo text
+rodar "janela aberta, Visão geral  " -estilo text --window-back

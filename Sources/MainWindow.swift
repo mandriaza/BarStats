@@ -6,12 +6,20 @@ import SwiftUI
 @MainActor
 final class MainWindowController: NSObject, NSWindowDelegate {
     static let size = NSSize(width: 1000, height: 680)
-    let model = LiveModel()
+    let model: LiveModel
+    private let feeder: WindowFeeder
     private(set) var window: NSWindow?
+
+    init(settings: Settings) {
+        model = LiveModel(settings: settings)
+        feeder = WindowFeeder(model: model)
+        super.init()
+    }
 
     var isOpen: Bool { window != nil }
 
-    func show(panel: Panel? = nil) {
+    /// `inBack`: só para medir consumo (`--window-back`): abre atrás das outras, sem Dock nem foco.
+    func show(panel: Panel? = nil, inBack: Bool = false) {
         if let panel { model.selection = panel }
         if window == nil {
             let w = Self.makeWindow(model: model)
@@ -20,6 +28,11 @@ final class MainWindowController: NSObject, NSWindowDelegate {
             w.setFrameAutosaveName("BarStatsMain")
             window = w
         }
+        feeder.start()
+        if inBack {
+            window?.orderBack(nil)
+            return
+        }
         NSApp.setActivationPolicy(.regular)
         NSApp.mainMenu = Self.mainMenu()
         window?.makeKeyAndOrderFront(nil)
@@ -27,6 +40,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        feeder.stop()
         window = nil
         NSApp.setActivationPolicy(.accessory)
     }
@@ -61,6 +75,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         }
         submenu("BarStats", [
             item(L("About BarStats"), #selector(NSApplication.orderFrontStandardAboutPanel(_:)), ""),
+            item(L("All Settings…"), #selector(AppDelegate.openSettingsWindow(_:)), ","),
             .separator(),
             item(L("Hide BarStats"), #selector(NSApplication.hide(_:)), "h"),
             item(L("Hide Others"), #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
@@ -82,12 +97,15 @@ final class MainWindowController: NSObject, NSWindowDelegate {
 
     /// `--capture <pasta>`: grava cada painel em claro e escuro com `screencapture -l`, a janela atrás das outras
     /// (nada aparece na frente nem rouba o foco). `update` é chamado a cada meio segundo para trazer dados reais.
-    static func capture(to folder: URL, update: @escaping @MainActor (LiveModel) -> Void) -> Bool {
+    static func capture(to folder: URL, settings: Settings, history: HistoryStore?) -> Bool {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
         app.finishLaunching()
-        let model = LiveModel()
+        let model = LiveModel(settings: settings)
+        model.history = { history }
+        let feeder = WindowFeeder(model: model)
+        feeder.demoApps = true
         let window = makeWindow(model: model)
         window.center()
         window.orderBack(nil)
@@ -96,10 +114,10 @@ final class MainWindowController: NSObject, NSWindowDelegate {
             let end = Date().addingTimeInterval(seconds)
             while Date() < end {
                 RunLoop.main.run(until: Date().addingTimeInterval(0.05))
-                if Int(Date().timeIntervalSince1970 * 20) % 10 == 0 { update(model) }
             }
+            feeder.feed()
         }
-        update(model)
+        feeder.feed()
         wait(2)
         var failed = 0
         for (dark, suffix) in [(false, "claro"), (true, "escuro")] {
