@@ -101,6 +101,11 @@ Besides the menu bar, BarStats has an optional window (**Open BarStats…**, ⌘
 - **Hardware panels:** CPU (live chart, efficiency and performance cores in different colors), GPU, Memory (pressure, composition, swap), Network (speeds, local addresses), Disk (space and activity), Battery (state, health, cycles), Temperatures and Bluetooth. Hover any chart to read exact values.
 - **Apps:** full lists by CPU, memory, network, disk or energy, with search and the same actions as the menu (Quit, Force Quit with confirmation, Show in Finder). BarStats, Finder, Dock and the login window can never be quit.
 - **History:** 1 hour to 7 days, bigger charts with a hover tooltip, and the plain-language summary.
+- **App details:** click any app in **Apps** for live charts (CPU, memory, disk, energy, network) and what it has open now: processes, threads, open files, ports and connections.
+- **System:** model, chip, cores, macOS, uptime, thermal pressure, swap, displays, and the login items and background services.
+- **Network:** Wi-Fi signal, noise, channel and standard (the network name asks for Location Services), interfaces, connections by app and an optional ping (off by default; the only feature that touches the network).
+- **Disk and power:** every volume, SMART health, charger, voltage, current and battery flow.
+- **Export:** History to CSV or JSON.
 - **Settings** (⌘,): every option in one place; the menu keeps only the quick choices.
 
 <p align="center"><img src="docs/screenshots/janela-visao-geral.png" width="760" alt="BarStats window, Overview panel, in light and dark mode"></p>

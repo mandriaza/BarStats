@@ -100,6 +100,11 @@ Além da barra de menus, o BarStats tem uma janela opcional (**Abrir o BarStats�
 - **Painéis de hardware:** CPU (gráfico ao vivo, núcleos de eficiência e de desempenho em cores diferentes), GPU, Memória (pressão, composição, swap), Rede (velocidades, endereços locais), Disco (espaço e atividade), Bateria (estado, saúde, ciclos), Temperaturas e Bluetooth. Passe o mouse em qualquer gráfico para ler os valores exatos.
 - **Apps:** listas completas por CPU, memória, rede, disco ou energia, com busca e as mesmas ações do menu (Encerrar, Forçar encerramento com confirmação, Mostrar no Finder). BarStats, Finder, Dock e a janela de login nunca podem ser encerrados.
 - **Histórico:** de 1 hora a 7 dias, gráficos maiores com dica ao passar o mouse e o resumo em linguagem simples.
+- **Detalhe do app:** clique num app em **Apps** para ver gráficos ao vivo (CPU, memória, disco, energia, rede) e o que ele tem aberto agora: processos, threads, arquivos, portas e conexões.
+- **Sistema:** modelo, chip, núcleos, macOS, tempo ligado, pressão térmica, swap, telas, e os itens de login e serviços em segundo plano.
+- **Rede:** sinal, ruído, canal e padrão do Wi-Fi (o nome da rede pede Serviços de Localização), interfaces, conexões por app e ping opcional (desligado por padrão; o único recurso que acessa a rede).
+- **Disco e energia:** todos os volumes, saúde SMART, carregador, tensão, corrente e fluxo da bateria.
+- **Exportar:** Histórico em CSV ou JSON.
 - **Configurações** (⌘,): todas as opções num só lugar; o menu fica só com as escolhas rápidas.
 
 <p align="center"><img src="docs/screenshots/janela-visao-geral.png" width="760" alt="Janela do BarStats, painel Visão geral, em claro e escuro"></p>
