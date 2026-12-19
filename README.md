@@ -55,11 +55,14 @@ Choose what shows up and how. From top to bottom:
 
 ### Menu with the details
 
-- Click BarStats to see CPU, GPU, memory used in GB, memory pressure with its level, network in KB/s or MB/s, disk (read and write per second, with free space), battery (percentage, state, time remaining, health and cycles) and temperatures (chip, SSD and battery). The battery and temperature lines are hidden on a Mac that does not have them.
-- **CPU per core**: one line under CPU with the load of each core. **E** is efficiency and **P** is performance (Apple silicon).
+- **Header**: at the top, four compact blocks for CPU, GPU, memory and network, each with a small ring and a large number. The ring turns green, yellow or red by load (memory uses the pressure level, with the GB used below); network shows download and upload, or **Idle** when nothing moves. It follows light and dark mode, and VoiceOver reads all the values.
+- Below it: disk (read and write per second, with free space), battery (percentage, state, time remaining, health and cycles) and temperatures (chip, SSD and battery). The battery and temperature lines are hidden on a Mac that does not have them.
+- **CPU per core**: a **Cores** line with the load of each core. **E** is efficiency and **P** is performance (Apple silicon).
 - **Local IP**: a line such as `Local IP: 192.168.0.29 (Wi-Fi)`, with the IPv4 address or, if there is none, the global IPv6. It is read locally, with no internet: BarStats never looks up your public IP.
 - **Bluetooth**: the battery of connected keyboards, mice and trackpads that expose it to macOS through IOKit, without asking for Bluetooth permission. The line disappears when there is none. Limitation: devices that only expose the battery over GATT (some Logitech keyboards) and perhaps AirPods do not show up; Magic Mouse and Magic Keyboard have not been checked yet.
 - Shortcuts to **History**, the app lists, the settings, **Open at Login** and **Quit** (⌘Q).
+
+<p align="center"><img src="docs/screenshots/cabecalho.png" width="446" alt="Menu header with CPU, GPU, memory and network rings, in light and dark mode"></p>
 
 <p align="center"><img src="docs/screenshots/menu.png" width="845" alt="BarStats menu open, showing CPU, GPU, memory, pressure and network details"></p>
 

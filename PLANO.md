@@ -90,14 +90,15 @@
         Controle, abas fixas, volta ao último painel); no menu ficam só as escolhas rápidas.
   - [x] **H6 — (feito 2026-12-19) Maiúsculas no inglês (Menus: title-style):** "Open at login", "Show number on the gauge", "Animate
         numbers"… viram "Open at Login", "Show Number on the Gauge", "Animate Numbers". Português segue minúsculas.
-  - [ ] **H7 — Cabeçalho estilo widget (régua visual):** topo do menu com anéis de CPU, GPU, memória e um número
+  - [x] **H7 — (feito 2026-12-19, falta o roteiro do dono abaixo) Cabeçalho estilo widget (régua visual):** topo do menu com anéis de CPU, GPU, memória e um número
         grande cada, em vez de linhas de texto; "0 B/s" fica discreto ou some (zero em destaque parece erro).
-        Passos (2026-12-19): **H7a** `MenuHeaderView` (AppKit, desenho próprio, cores dinâmicas) com 4 blocos CPU,
-        GPU, Memória (anel = pressão, legenda GB usados) e Rede (↓↑, "Parada" quando zero), rótulo de VoiceOver
-        com os valores; **H7b** troca as 5 linhas de texto do topo pelo cabeçalho, `--dump-menu` imprime o resumo
-        dele e os testes seguem passando; **H7c** modo `--render-header <png>` (claro e escuro) para conferir o
-        desenho sem tela; **H7d** medir CPU com o menu fechado (`Tools/medir.sh`) e roteiro do dono: abrir o menu
-        em claro e escuro e ver o cabeçalho atualizar.
+        Feito (2026-12-19): `Sources/MenuHeader.swift` com 4 blocos (CPU, GPU, Memória com anel = pressão e GB
+        usados, Rede com ↓↑ ou "Parada"); as 5 linhas de texto saíram do menu e viraram o rótulo do VoiceOver e o
+        `[header]` do `--dump-menu`; linha de núcleos ganhou rótulo ("Núcleos: E … · P …"); modo
+        `--render-header <pasta>` grava `cabecalho.png` (README) e `cabecalho-alerta.png` em 2x, claro e escuro.
+        CPU parada não muda: o cabeçalho só se atualiza com o menu aberto (`menuIsOpen`), por isso `medir.sh` não
+        foi rodado. **Roteiro do dono:** abrir o menu em claro e escuro, ver os anéis andarem a cada leitura, ouvir
+        o cabeçalho no VoiceOver e recapturar `docs/screenshots/menu.png` (a atual ainda mostra as linhas antigas).
   - [ ] **H8 — Medidor no modo claro/escuro da barra (Dark Mode):** o desenho usa `labelColor` resolvido ao criar a
         imagem; conferir na tela real com papel de parede claro e escuro e em duas telas (a barra muda por tela).
   - [ ] **H9 — Sobre o BarStats:** app sem menu de app (LSUIElement); pôr "Sobre o BarStats" no fim do menu.

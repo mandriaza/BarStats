@@ -14,6 +14,12 @@ struct BarStatsApp {
             print(delegate.dumpMenu())
             exit(0)
         }
+        // Desenha o cabeçalho do menu em PNG (claro e escuro), sem abrir nada na tela.
+        if let i = CommandLine.arguments.firstIndex(of: "--render-header"), i + 1 < CommandLine.arguments.count {
+            let ok = delegate.renderHeader(to: URL(fileURLWithPath: CommandLine.arguments[i + 1]))
+            print(ok ? "OK" : "ERRO")
+            exit(ok ? 0 : 1)
+        }
         // Reproduz sem tela o cenário em que a lista reordena com o submenu de uma linha aberto.
         if CommandLine.arguments.contains("--test-rows") {
             let lines = delegate.testRowPinning()
@@ -59,6 +65,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var iconCache: [String: NSImage] = [:]
     private static let topCount = 10
 
+    private let headerView = MenuHeaderView()
+    private let headerItem = NSMenuItem()
+    // Linhas de texto das métricas principais: fora do menu (o cabeçalho as mostra), servem ao
+    // VoiceOver e ao `--dump-menu`.
     private let cpuItem = NSMenuItem(title: "CPU: –", action: nil, keyEquivalent: "")
     private let gpuItem = NSMenuItem(title: "GPU: –", action: nil, keyEquivalent: "")
     private let ramItem = NSMenuItem(title: L("Memory: –"), action: nil, keyEquivalent: "")
@@ -203,6 +213,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             for item in menu.items {
                 if item.isSeparatorItem { lines.append(String(repeating: "  ", count: depth) + "—"); continue }
                 if item.isHidden { continue }
+                if item.view is MenuHeaderView {
+                    for line in headerLines { lines.append(String(repeating: "  ", count: depth) + "  [header] " + line) }
+                    continue
+                }
                 let mark = item.state == .on ? "✓ " : "  "
                 let title = (item.view is HistoryChartView ? "[chart] " : "") + (item.attributedTitle?.string ?? item.title)
                 lines.append(String(repeating: "  ", count: depth) + mark + title.replacingOccurrences(of: "\t", with: "  |  "))
@@ -292,7 +306,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         mainMenu = menu
 
-        for item in [cpuItem, coresItem, gpuItem, ramItem, pressureItem, netItem, addressItem, diskItem,
+        headerItem.view = headerView
+        menu.addItem(headerItem)
+        for item in [coresItem, addressItem, diskItem,
                      batteryItem, batteryDetailItem, tempItem, tempDetailItem, bluetoothItem] {
             item.isHidden = item === coresItem || item === addressItem || item === bluetoothItem
             item.isEnabled = false
@@ -1208,6 +1224,59 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         diskItem.title = L("Disk: ↓ %@  ↑ %@", speedText(s.diskRead, padded: false), speedText(s.diskWrite, padded: false))
             + freeDiskText()
         netItem.title = L("Network: ↓ %@  ↑ %@", speedText(s.netDown, padded: false), speedText(s.netUp, padded: false))
+        headerView.blocks = headerBlocks(for: s)
+        headerView.summary = headerLines.joined(separator: ", ")
+    }
+
+    private var headerLines: [String] { [cpuItem, gpuItem, ramItem, pressureItem, netItem].map(\.title) }
+
+    /// Blocos do cabeçalho: CPU, GPU, memória (anel = pressão) e rede.
+    private func headerBlocks(for s: SystemSnapshot) -> [HeaderBlock] {
+        var blocks: [HeaderBlock] = []
+        blocks.append(HeaderBlock(title: "CPU", value: "\(pct(s.cpu))%",
+                                  fraction: s.cpu / 100, color: MenuHeaderView.color(forPercent: s.cpu), symbol: "cpu"))
+        if let g = s.gpu {
+            blocks.append(HeaderBlock(title: "GPU", value: "\(pct(g))%", fraction: g / 100,
+                                      color: MenuHeaderView.color(forPercent: g), symbol: "cube"))
+        } else {
+            blocks.append(HeaderBlock(title: "GPU", value: "–", fraction: 0, symbol: "cube", quiet: true))
+        }
+        let ramText = gb(s.ramUsed) + " GB"
+        if let p = s.pressure {
+            blocks.append(HeaderBlock(title: L("Memory"), value: "\(pct(p.percent))%", detail: ramText,
+                                      fraction: p.percent / 100, color: color(for: p.level), symbol: "memorychip"))
+        } else {
+            let f = s.ramTotal > 0 ? Double(s.ramUsed) / Double(s.ramTotal) : 0
+            blocks.append(HeaderBlock(title: L("Memory"), value: "\(gb(s.ramUsed)) GB", detail: ramText,
+                                      fraction: f, color: MenuHeaderView.color(forPercent: f * 100), symbol: "memorychip"))
+        }
+        let idle = s.netDown + s.netUp < 1_000
+        blocks.append(HeaderBlock(title: L("Network"), value: "",
+                                  lines: idle ? [L("Idle")] : ["↓ " + speedText(s.netDown, padded: false),
+                                                               "↑ " + speedText(s.netUp, padded: false)],
+                                  fraction: nil, symbol: "network", quiet: idle))
+        return blocks
+    }
+
+    /// `--render-header <pasta>`: grava cabecalho.png e cabecalho-alerta.png (claro em cima, escuro embaixo).
+    func renderHeader(to folder: URL) -> Bool {
+        let cores = (0..<10).map { CoreLoad(percent: Double($0 * 9), isPerformance: $0 >= 4) }
+        let samples = [
+            SystemSnapshot(cpu: 23, gpu: 71, ramUsed: 11_200_000_000, ramTotal: 17_179_869_184,
+                           pressure: MemoryPressure(percent: 41, level: .normal), netDown: 1_240_000, netUp: 86_000,
+                           diskRead: 0, diskWrite: 0, cores: cores),
+            SystemSnapshot(cpu: 92, gpu: nil, ramUsed: 15_900_000_000, ramTotal: 17_179_869_184,
+                           pressure: MemoryPressure(percent: 88, level: .critical), netDown: 0, netUp: 0,
+                           diskRead: 0, diskWrite: 0, cores: cores),
+        ]
+        // cabecalho.png: exemplo 1 claro e escuro (README); cabecalho-alerta.png: exemplo 2 (CPU alta, sem GPU, rede parada).
+        var ok = true
+        for (name, s) in [("cabecalho", samples[0]), ("cabecalho-alerta", samples[1])] {
+            let reps = [false, true].compactMap { MenuHeaderView.renderRep(blocks: headerBlocks(for: s), dark: $0) }
+            ok = reps.count == 2
+                && MenuHeaderView.writeStacked(reps, to: folder.appendingPathComponent(name + ".png")) && ok
+        }
+        return ok
     }
 
     /// Velocidade curta (`0B`, `340K`, `1,2M`). Com `padded`, reserva 4 colunas com espaço comum,
@@ -1255,7 +1324,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let e = cores.filter { $0.isPerformance == false }, p = cores.filter { $0.isPerformance == true }
         let text = (e.isEmpty && p.isEmpty) ? list(cores)
             : [e.isEmpty ? nil : "E \(list(e))", p.isEmpty ? nil : "P \(list(p))"].compactMap { $0 }.joined(separator: "  ·  ")
-        coresItem.title = "     " + text
+        coresItem.title = L("Cores: %@", text)
         coresItem.isHidden = false
     }
 

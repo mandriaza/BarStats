@@ -53,11 +53,14 @@ Escolha o que aparece e como. De cima para baixo:
 
 ### Menu com os detalhes
 
-- Clique no BarStats para ver CPU, GPU, memória usada em GB, pressão da memória com o nível, a rede em KB/s ou MB/s, o disco (leitura e gravação por segundo, com o espaço livre), a bateria (porcentagem, estado, tempo restante, saúde e ciclos) e as temperaturas (chip, SSD e bateria). As linhas de bateria e de temperatura somem em Mac que não as tem.
-- **CPU por núcleo**: uma linha abaixo de CPU com a carga de cada núcleo. **E** é eficiência e **P** é desempenho (chip Apple).
+- **Cabeçalho**: no topo, quatro blocos compactos de CPU, GPU, memória e rede, cada um com um anel pequeno e um número grande. O anel fica verde, amarelo ou vermelho conforme a carga (a memória usa o nível da pressão, com os GB usados embaixo); a rede mostra download e upload, ou **Parada** quando nada passa. Segue o modo claro e o escuro, e o VoiceOver lê todos os valores.
+- Abaixo dele: o disco (leitura e gravação por segundo, com o espaço livre), a bateria (porcentagem, estado, tempo restante, saúde e ciclos) e as temperaturas (chip, SSD e bateria). As linhas de bateria e de temperatura somem em Mac que não as tem.
+- **CPU por núcleo**: uma linha **Núcleos** com a carga de cada núcleo. **E** é eficiência e **P** é desempenho (chip Apple).
 - **IP local**: linha como `IP local: 192.168.0.29 (Wi-Fi)`, com o IPv4 ou, se não houver, o IPv6 global. É lido localmente, sem internet: o BarStats nunca consulta o IP público.
 - **Bluetooth**: a bateria de teclados, mouses e trackpads conectados que a expõem ao macOS pelo IOKit, sem pedir permissão de Bluetooth. A linha some se não houver nenhum. Limitação: dispositivos que só expõem a bateria por GATT (alguns teclados Logitech) e talvez AirPods não aparecem; ainda não conferido com Magic Mouse e Magic Keyboard.
 - Atalhos para o **Histórico**, as listas de apps, as configurações, **Abrir ao iniciar o Mac** e **Sair** (⌘Q).
+
+<p align="center"><img src="docs/screenshots/cabecalho.png" width="446" alt="Cabeçalho do menu com os anéis de CPU, GPU, memória e rede, no modo claro e no escuro"></p>
 
 <p align="center"><img src="docs/screenshots/menu.png" width="845" alt="Menu do BarStats aberto, com os detalhes de CPU, GPU, memória, pressão e rede"></p>
 

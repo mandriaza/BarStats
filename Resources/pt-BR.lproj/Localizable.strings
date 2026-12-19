@@ -131,3 +131,8 @@
 "Download %@, upload %@" = "Download %@, upload %@";
 "Chip temperature %d degrees" = "Temperatura do chip %d graus";
 "%@, last 24 hours, now %@" = "%@, últimas 24 horas, agora %@";
+
+/* Cabeçalho do menu */
+"Network" = "Rede";
+"Idle" = "Parada";
+"Cores: %@" = "Núcleos: %@";
