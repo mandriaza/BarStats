@@ -43,6 +43,14 @@
       grandes, cartões); seguir aparência do sistema (claro e escuro, sem forçar); Liquid Glass só em controles
       (macOS 26+, com retrocompatibilidade); animação só por Core Animation, respeitando "Reduzir movimento", CPU
       parada medida (`Tools/medir.sh`); zero em destaque vira texto; conferir em claro e escuro na tela real.
+- **Referências de design (as mesmas do FileDiet v0.9, adaptadas a app de barra):** HIG local (Materials, Color,
+  Typography, Layout, Motion, Icons); Central de Controle do macOS 26 (blocos de vidro, controles grandes: modelo do
+  menu e dos Ajustes); widgets da Apple Bateria, Tempo e Atividade (anéis com gradiente, número enorme: modelo do
+  cabeçalho H7); Ajustes › Armazenamento, Fotos, Fitness (cartões e números); WWDC25 "Meet Liquid Glass" e "Get to
+  know the new design system", exemplo Landmarks; Apple Design Resources (kit do macOS 26). Apps de barra
+  caprichados: iStat Menus (régua principal), Stats, One Thing, Raycast; e Things, Flighty, Screen Studio pelo
+  acabamento (tipografia, profundidade, movimento). CleanMyMac (inclusive o menu da barra dele) como nível de
+  qualidade, sem copiar. Antes do H7: olhar cada um e anotar aqui o que faz bonito.
 - [x] **Leitura feita (2026-12-19):** The menu bar, Menus, Settings, Charts, Dark Mode, Accessibility, Motion, Privacy,
       App icons, comparadas com o código e o `--dump-menu`. Já seguem: menu (não popover) no item da barra; Sair e
       ações perigosas com reticências/confirmação; itens sem efeito desativados (opções do medidor); cores do
