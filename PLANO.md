@@ -38,3 +38,35 @@
 - [ ] Todo app Mac segue a Apple HIG (cópia local em `~/Claude/Apple HIG/paginas/`). Revisar o BarStats
       contra as páginas do tema: The menu bar, Menus, Settings, Charts, Dark Mode, Accessibility, Motion,
       Privacy, App icons. Cada desvio vira item deste plano.
+- [ ] Somar as orientações de design do FileDiet (PLANO v0.8–v0.10 de lá, `~/Claude/licoes/mac.md` › Visual,
+      memória `visual-de-primeira`): régua de acabamento CleanMyMac/iStat Menus; menu estilo widget (anéis, números
+      grandes, cartões); seguir aparência do sistema (claro e escuro, sem forçar); Liquid Glass só em controles
+      (macOS 26+, com retrocompatibilidade); animação só por Core Animation, respeitando "Reduzir movimento", CPU
+      parada medida (`Tools/medir.sh`); zero em destaque vira texto; conferir em claro e escuro na tela real.
+- [x] **Leitura feita (2026-12-19):** The menu bar, Menus, Settings, Charts, Dark Mode, Accessibility, Motion, Privacy,
+      App icons, comparadas com o código e o `--dump-menu`. Já seguem: menu (não popover) no item da barra; Sair e
+      ações perigosas com reticências/confirmação; itens sem efeito desativados (opções do medidor); cores do
+      sistema (`labelColor`, `systemGreen/Red`); nada pedido ao abrir (sem permissões; Bluetooth lido sem
+      IOBluetooth); tudo local. Desvios, em ordem de prioridade:
+  - [ ] **H1 — Acessibilidade (Accessibility, Charts):** o item da barra não tem `accessibilityLabel` (no modo
+        medidor o VoiceOver não lê nada) e os 5 gráficos do histórico não têm rótulo nem resumo. Pôr rótulo com
+        os valores no botão e em cada gráfico ("CPU, últimas 24 h, agora 21%, máximo 92%").
+  - [ ] **H2 — Reduzir movimento (Motion):** "Animar ponteiro" e "Animar números" vêm ligados e ignoram o ajuste
+        do sistema. Com `accessibilityDisplayShouldReduceMotion`, mostrar o valor direto (sem tirar a opção).
+  - [ ] **H3 — Nomes claros na lista de apps (Menus: rótulo claro):** aparecem "2.1.353",
+        "com.apple.appkit.xpc.openAn…", "MTLCompilerService". Trocar por nome do app dono (pai do processo /
+        bundle que o contém) ou nome legível; sem nome, agrupar em "Processos do sistema".
+  - [ ] **H4 — Tamanho do menu (Menus: cuidado com o comprimento):** 5 listas de até 10 apps + histórico + ajustes
+        passam da altura da tela. Listas com 5 itens por padrão (opção de 10) e menu em blocos estilo widget.
+  - [ ] **H5 — Janela de Ajustes (Settings, e régua visual do FileDiet):** ~25 opções em submenus de 3 níveis
+        (Alertas › CPU alta › limiar). Trocar por "Ajustes…" ⌘, abrindo janela própria (blocos estilo Central de
+        Controle, abas fixas, volta ao último painel); no menu ficam só as escolhas rápidas.
+  - [ ] **H6 — Maiúsculas no inglês (Menus: title-style):** "Open at login", "Show number on the gauge", "Animate
+        numbers"… viram "Open at Login", "Show Number on the Gauge", "Animate Numbers". Português segue minúsculas.
+  - [ ] **H7 — Cabeçalho estilo widget (régua visual):** topo do menu com anéis de CPU, GPU, memória e um número
+        grande cada, em vez de linhas de texto; "0 B/s" fica discreto ou some (zero em destaque parece erro).
+  - [ ] **H8 — Medidor no modo claro/escuro da barra (Dark Mode):** o desenho usa `labelColor` resolvido ao criar a
+        imagem; conferir na tela real com papel de parede claro e escuro e em duas telas (a barra muda por tela).
+  - [ ] **H9 — Sobre o BarStats:** app sem menu de app (LSUIElement); pôr "Sobre o BarStats" no fim do menu.
+  - [ ] **H10 — Ícone (App icons):** só `AppIcon.icns`; fazer versões escura e tingida do macOS 26 (Icon Composer
+        ou icns com variantes), mantendo o desenho.
