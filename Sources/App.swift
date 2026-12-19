@@ -36,6 +36,18 @@ struct BarStatsApp {
             CLI.printJSON(includeApps: CommandLine.arguments.contains("--apps"))
             exit(0)
         }
+        // Detalhe de um app no terminal (`--inspect "Nome"`): processos, threads, portas (teste sem tela).
+        if let i = CommandLine.arguments.firstIndex(of: "--inspect"), i + 1 < CommandLine.arguments.count {
+            let name = CommandLine.arguments[i + 1]
+            let path = ["/Applications/\(name).app", "/System/Applications/\(name).app",
+                        "/System/Applications/Utilities/\(name).app", "/System/Library/CoreServices/\(name).app"]
+                .first { FileManager.default.fileExists(atPath: $0) }
+            let r = ProcessInspector.inspect(name: name, bundlePath: path)
+            print("processos \(r.processes.count), threads \(r.threads), arquivos \(r.openFiles), soquetes \(r.sockets.count)")
+            for p in r.processes.prefix(5) { print("  pid \(p.pid) pai \(p.parent) \(p.name) thr \(p.threads) arq \(p.openFiles)") }
+            for s in r.sockets.prefix(8) { print("  \(s.proto) \(s.local) \(s.remote.isEmpty ? "" : "-> " + s.remote) \(s.state)") }
+            exit(r.processes.isEmpty ? 1 : 0)
+        }
         app.delegate = delegate
         app.setActivationPolicy(.accessory) // sem ícone no Dock (reforça o LSUIElement)
         withExtendedLifetime(delegate) {

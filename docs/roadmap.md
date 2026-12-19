@@ -16,9 +16,6 @@
 - **Próximo (estratégia contra o Stats, plano em `~/.claude/plans/nosso-principal-concorrente-hoje-elegant-fairy.md`):** **Notarização/DMG/cask adiada por decisão do usuário até o app estar muito acima dos outros (sem conta Apple Developer por ora)** ; depois itens separados. Publicar comparação de desempenho com o Stats só com números medidos.
 - **Feito (auditoria das regras, 2026-12-19):** compilação em `build/app.noindex/BarStats.app` (`build.sh`, `install.sh`, `Tools/`, READMEs); `verificar.sh` sem cópia extra no Launchpad.
 
-## Meta do dono (2026-12-19)
-- Ficar EXTREMAMENTE completo: toda a telemetria do Mac e dos apps. Levantar o que falta frente ao Stats e ao Monitor de Atividade (por app: GPU, memória, threads, portas, disco; sistema: fans, tensão, SMC, Wi-Fi, SSD SMART) e priorizar aqui. Xcode instalado: H10 liberado.
-
 ## Ideias para depois (decididas em 2026-12-11, em ordem)
 
 1. ~~Bateria e energia (v1.8.0)~~ feito.
@@ -140,7 +137,7 @@ Passos a detalhar ao começar a fase (um por vez, cada um termina em algo que se
 Objetivo: acompanhar TUDO do Mac e dos apps, com histórico e detalhe. Regras: tudo local, só leitura, nada de internet
 (ping/latência só opcional e desligado); coleta pesada só com a janela aberta; CPU parada medida em `Tools/medir.sh`
 a cada passo (alvo: fechada ~0,4%, janela aberta < 5%).
-- [ ] **T1 Por app:** histórico por app (CPU, memória, rede, disco, energia) com gráfico; detalhe do processo (threads,
+- [~] **T1 Por app (T1a feito 2026-12-19: séries ao vivo por app e folha de detalhe ao clicar na linha, com processos, threads, arquivos, portas e conexões; `--inspect "Nome"` testa sem tela. Falta T1b histórico gravado por app, T1c GPU por app, T1d itens de login):** histórico por app (CPU, memória, rede, disco, energia) com gráfico; detalhe do processo (threads,
       portas, arquivos abertos, conexões, pai/filhos, tempo ligado); GPU por app; itens de login e agentes.
 - [ ] **T2 Rede completa:** Wi-Fi (SSID, sinal, ruído, canal, taxa), uma linha por interface, conexões por app, ping opcional.
 - [ ] **T3 Energia e térmica:** watts do sistema, carregador, pressão térmica, Neural Engine, ventoinhas só leitura,
@@ -148,3 +145,5 @@ a cada passo (alvo: fechada ~0,4%, janela aberta < 5%).
 - [ ] **T4 Disco:** uma linha por volume, SMART/saúde do SSD, escrita total (TBW), I/O por app.
 - [ ] **T5 Dados:** exportar CSV/JSON, histórico além de 7 dias, alertas por app, widgets, Atalhos/App Intents.
 - [ ] **T6 Extras:** uptime/reinícios, travamentos e logs do sistema, memória detalhada (swap, comprimida, cache), displays.
+
+Decisões da fase (2026-12-19): ping opcional e desligado entra; Wi-Fi com nome da rede pede Serviços de Localização; nada que exija administrador (sem powermetrics nem ajudante privilegiado).

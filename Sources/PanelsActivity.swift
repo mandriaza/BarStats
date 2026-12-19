@@ -23,6 +23,7 @@ struct AppsPanel: View {
     @ObservedObject var model: LiveModel
     @StateObject private var sortBox = Box(Sort.cpu)
     @StateObject private var queryBox = Box("")
+    @State private var detail: AppDetailTarget?
     private var sort: Sort { sortBox.value }
     private var query: String { queryBox.value }
 
@@ -61,6 +62,10 @@ struct AppsPanel: View {
     }
 
     var body: some View {
+        content.sheet(item: $detail) { AppDetailView(target: $0, model: model) }
+    }
+
+    @ViewBuilder private var content: some View {
         let rows = Array(items.prefix(200))
         let top = rows.first?.value ?? 1
         let measuring = sort != .memory && (sort == .network ? model.traffic.isEmpty : !model.appsReady)
@@ -91,11 +96,15 @@ struct AppsPanel: View {
                         ForEach(rows) { r in
                             AppRow(name: r.name, bundlePath: r.path, value: r.text,
                                    fraction: top > 0 ? r.value / top : 0, tint: Panel.apps.tint)
+                                .contentShape(Rectangle())
+                                .onTapGesture { detail = AppDetailTarget(name: r.name, path: r.path) }
                             if r.id != rows.last?.id { Divider().opacity(0.5) }
                         }
                     }
                 }
             }
+            Text(L("Click an app to see its details."))
+                .font(.system(size: 11)).foregroundStyle(.tertiary)
             Text(L("Quit and Force Quit never apply to BarStats, Finder, Dock or the login window."))
                 .font(.system(size: 11)).foregroundStyle(.tertiary)
         }

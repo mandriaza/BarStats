@@ -114,6 +114,24 @@ struct LiveSeries {
     }
 }
 
+/// Séries ao vivo de um app (últimos minutos), para o detalhe do app.
+struct AppSeries {
+    var cpu: [Double] = []
+    var memory: [Double] = []
+    var disk: [Double] = []
+    var energy: [Double] = []
+    var down: [Double] = []
+    var up: [Double] = []
+    var lastSeen = 0
+
+    static func key(_ name: String, _ path: String?) -> String { name + (path ?? "") }
+
+    static func push(_ a: inout [Double], _ v: Double) {
+        a.append(v)
+        if a.count > LiveSeries.capacity { a.removeFirst(a.count - LiveSeries.capacity) }
+    }
+}
+
 /// Ações da janela que dependem do app (ajustes com efeito na barra, limpar histórico…).
 @MainActor
 final class SettingsBridge: ObservableObject {
@@ -164,6 +182,8 @@ final class LiveModel: ObservableObject {
     @Published private(set) var traffic: [AppTraffic] = []
     /// Falso na primeira leitura de apps (a CPU é a diferença entre duas leituras).
     @Published private(set) var appsReady = false
+    @Published private(set) var appSeries: [String: AppSeries] = [:]
+    private var appTick = 0
     @Published var historyRevision = 0
 
     /// Histórico gravado (nil com o histórico desligado); a janela só lê.
@@ -197,7 +217,26 @@ final class LiveModel: ObservableObject {
     func setApps(_ apps: [AppUsage], ready: Bool) {
         self.apps = apps
         appsReady = ready
+        appTick += 1
+        var all = appSeries
+        for a in apps {
+            var x = all[AppSeries.key(a.name, a.bundlePath)] ?? AppSeries()
+            AppSeries.push(&x.cpu, a.cpu); AppSeries.push(&x.memory, Double(a.memory))
+            AppSeries.push(&x.disk, a.disk); AppSeries.push(&x.energy, a.watts)
+            x.lastSeen = appTick
+            all[AppSeries.key(a.name, a.bundlePath)] = x
+        }
+        all = all.filter { appTick - $0.value.lastSeen < 60 } // apps que sumiram saem depois de ~2 min
+        appSeries = all
     }
 
-    func setTraffic(_ traffic: [AppTraffic]) { self.traffic = traffic }
+    func setTraffic(_ traffic: [AppTraffic]) {
+        self.traffic = traffic
+        for t in traffic {
+            let k = AppSeries.key(t.name, t.bundlePath)
+            guard var x = appSeries[k] else { continue }
+            AppSeries.push(&x.down, t.down); AppSeries.push(&x.up, t.up)
+            appSeries[k] = x
+        }
+    }
 }
