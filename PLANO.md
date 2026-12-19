@@ -50,7 +50,24 @@
   know the new design system", exemplo Landmarks; Apple Design Resources (kit do macOS 26). Apps de barra
   caprichados: iStat Menus (régua principal), Stats, One Thing, Raycast; e Things, Flighty, Screen Studio pelo
   acabamento (tipografia, profundidade, movimento). CleanMyMac (inclusive o menu da barra dele) como nível de
-  qualidade, sem copiar. Antes do H7: olhar cada um e anotar aqui o que faz bonito.
+  qualidade, sem copiar.
+- **O que as referências ensinam (pesquisa minha, 2026-12-19):**
+  - *iStat Menus 7/7.5:* menus com Liquid Glass no macOS 27; gráficos de histórico com dica ao passar o mouse e janela
+    de 10 min a 28 dias; núcleos E e P em cores diferentes; seções que se escondem e reordenam; modo simples e
+    detalhado. Crítica comum dos usuários: os anéis grandes da v7 gastam espaço demais (a v6 compacta agradava mais).
+    → anéis pequenos e densos, nunca blocos gigantes; detalhe em submenu.
+  - *Stats:* um popup por métrica (CPU, GPU, RAM, disco, rede, bateria, sensores), 13 estilos de item na barra; no
+    macOS 26 o app precisa ser liberado em Ajustes › Barra de menus (pôr no guia de instalação).
+  - *WWDC25 (novo design e Liquid Glass):* hierarquia por layout e agrupamento, não por fundos e bordas extras;
+    formas concêntricas (raio interno = raio externo − margem), cantos alinhados à borda do menu; vidro só na
+    camada de controle, nunca vidro sobre vidro; conteúdo (números, gráficos) em superfície simples; cor só na
+    ação principal e no conteúdo; tipos mais fortes e alinhados à esquerda; cores do sistema (claro, escuro,
+    contraste aumentado).
+  - *Central de Controle do macOS 26:* blocos agrupados por função, tamanhos variáveis, rearranjáveis.
+- **Direção para H7/H4/H5:** cabeçalho com 4 blocos compactos (CPU, GPU, memória, rede) em grade, cada um com anel
+  pequeno, número grande em `monospacedDigit` semibold e rótulo secundário; blocos concêntricos com o menu, sem
+  borda nem fundo extra (o menu do sistema já é vidro no 26+); cor só no anel, pela faixa (verde/amarelo/vermelho
+  com forma ou texto junto, não só cor); listas de apps abaixo, curtas (5); detalhe e ajustes em submenu/janela.
 - [x] **Leitura feita (2026-12-19):** The menu bar, Menus, Settings, Charts, Dark Mode, Accessibility, Motion, Privacy,
       App icons, comparadas com o código e o `--dump-menu`. Já seguem: menu (não popover) no item da barra; Sair e
       ações perigosas com reticências/confirmação; itens sem efeito desativados (opções do medidor); cores do
