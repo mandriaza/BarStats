@@ -60,8 +60,41 @@ final class AppHistoryStore {
         let apps = sampler.sample()
         lastSample = now
         guard elapsed > 0, elapsed < 300 else { return }
+        checkAppAlert(apps)
         record(apps, elapsed: elapsed, now: now)
         save(now: now)
+    }
+
+    // MARK: Alerta por app (CPU alta por 5 minutos seguidos), desligado por padrão
+
+    static let alertKey = "alertaAppCPU"   // % de um núcleo; 0 = desligado
+    static let alertMinutes = 5
+    private var streak: [String: Int] = [:]
+
+    /// Devolve os apps que acabaram de completar a sequência (testável sem notificação).
+    @discardableResult
+    func evaluateAlert(_ apps: [AppUsage], threshold: Double) -> [AppUsage] {
+        guard threshold > 0 else { streak = [:]; return [] }
+        var next: [String: Int] = [:]
+        var fired: [AppUsage] = []
+        for a in apps where a.cpu >= threshold {
+            let n = (streak[a.name] ?? 0) + 1
+            next[a.name] = n
+            if n == Self.alertMinutes { fired.append(a) }
+        }
+        streak = next
+        return fired
+    }
+
+    private func checkAppAlert(_ apps: [AppUsage]) {
+        let threshold = Double(UserDefaults.standard.integer(forKey: Self.alertKey))
+        let own = Bundle.main.bundlePath
+        for a in evaluateAlert(apps, threshold: threshold) where a.bundlePath != own {
+            Task { @MainActor in
+                await Notifier.send(title: L("%@ is using a lot of CPU", a.name),
+                                    body: L("%@ has used %d%% of a core for %d minutes.", a.name, Int(a.cpu.rounded()), Self.alertMinutes))
+            }
+        }
     }
 
     func record(_ apps: [AppUsage], elapsed: Double, now: Date) {

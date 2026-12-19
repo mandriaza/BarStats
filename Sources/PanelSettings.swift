@@ -88,6 +88,7 @@ struct SettingsPanel: View {
                     Text(L("From %d%% for %d min", Int(o.percent), o.minutes)).tag(i + 1)
                 }
             }
+            AppCPUAlertPicker()
             Picker(L("Hot chip"), selection: Binding(
                 get: { s.alertTemp }, set: { bridge.setTempAlert($0) })) {
                 Text(L("Off")).tag(0)
@@ -156,5 +157,18 @@ struct SettingsPanel: View {
     private func indicator(_ title: String, _ path: ReferenceWritableKeyPath<Settings, Bool>) -> some View {
         let on = [s.showCPU, s.showGPU, s.showPressure, s.showNetwork].filter { $0 }.count
         return Toggle(title, isOn: bridge.binding(path, .bar)).disabled(on == 1 && s[keyPath: path])
+    }
+}
+
+
+/// Alerta por app: CPU alta por 5 minutos seguidos (usa o histórico por app, por isso só vale com o histórico ligado).
+private struct AppCPUAlertPicker: View {
+    @AppStorage(AppHistoryStore.alertKey) private var percent = 0
+
+    var body: some View {
+        Picker(L("One app using a lot of CPU"), selection: $percent) {
+            Text(L("Off")).tag(0)
+            ForEach([50, 100, 200, 400], id: \.self) { Text(L("From %d%% for %d min", $0, AppHistoryStore.alertMinutes)).tag($0) }
+        }
     }
 }

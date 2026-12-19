@@ -78,6 +78,7 @@ struct SystemPanel: View {
                               value: facts.swapTotal == 0 ? L("Not in use") : "\(Fmt.size(facts.swapUsed)) / \(Fmt.size(facts.swapTotal))")
                 }
             }
+            DiagnosticsCard()
             StartupCard()
             if !facts.displays.isEmpty {
                 Card {
@@ -364,6 +365,46 @@ struct GPUAppsCard: View {
                 ready = true
                 try? await Task.sleep(for: .seconds(3))
             }
+        }
+    }
+}
+
+// MARK: - Travamentos e diagnósticos
+
+struct DiagnosticsCard: View {
+    @State private var items: [DiagnosticReport] = []
+    @State private var loaded = false
+
+    private func label(_ k: DiagnosticReport.Kind) -> String {
+        switch k { case .crash: L("crash"); case .hang: L("hang"); case .resource: L("resource report") }
+    }
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    CardTitle(text: L("Crashes and diagnostics"), symbol: "exclamationmark.triangle.fill", tint: Panel.system.tint)
+                    Spacer()
+                    Text(L("%d crashes, %d hangs, %d reports in 30 days", items.filter { $0.kind == .crash }.count,
+                           items.filter { $0.kind == .hang }.count, items.filter { $0.kind == .resource }.count))
+                        .font(.system(size: 12)).foregroundStyle(.secondary)
+                }
+                if items.isEmpty { Text(loaded ? L("Nothing in the last 30 days") : L("Reading…")).font(.system(size: 12)).foregroundStyle(.secondary) }
+                ForEach(items.prefix(15)) { r in
+                    HStack {
+                        Text(r.process).font(.system(size: 12, weight: .medium)).lineLimit(1)
+                        Text(label(r.kind)).font(.system(size: 11)).foregroundStyle(r.kind == .crash ? Color.red : .secondary)
+                        Spacer()
+                        Text(r.date.formatted(date: .abbreviated, time: .shortened)).font(.system(size: 11)).foregroundStyle(.secondary)
+                        Button(L("Show")) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: r.path)]) }
+                            .buttonStyle(.link).font(.system(size: 11))
+                    }
+                }
+            }
+        }
+        .task {
+            items = await Task.detached(priority: .utility) { DiagnosticsReader.read() }.value
+            loaded = true
         }
     }
 }

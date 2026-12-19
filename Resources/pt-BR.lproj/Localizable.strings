@@ -340,3 +340,13 @@
 "Collecting… one sample per minute, results appear within a few minutes." = "Coletando… uma amostra por minuto; os resultados aparecem em poucos minutos.";
 "Top apps by GPU" = "Apps que mais usam a GPU";
 "No app using the GPU" = "Nenhum app usando a GPU";
+"One app using a lot of CPU" = "Um app usando muita CPU";
+"%@ is using a lot of CPU" = "%@ está usando muita CPU";
+"%@ has used %d%% of a core for %d minutes." = "%@ usou %d%% de um núcleo por %d minutos.";
+"crash" = "travamento";
+"hang" = "congelamento";
+"resource report" = "relatório de recursos";
+"Crashes and diagnostics" = "Travamentos e diagnósticos";
+"%d crashes, %d hangs, %d reports in 30 days" = "%d falhas, %d congelamentos, %d relatórios em 30 dias";
+"Nothing in the last 30 days" = "Nada nos últimos 30 dias";
+"Show" = "Mostrar";

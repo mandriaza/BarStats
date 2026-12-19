@@ -54,6 +54,17 @@ struct BarStatsApp {
             print(r.map { String(format: "%.1f ms", $0) } ?? "sem resposta")
             exit(r == nil ? 1 : 0)
         }
+        if CommandLine.arguments.contains("--test-appalert") {
+            let store = AppHistoryStore(fileURL: nil)
+            let busy = AppUsage(name: "Pesado", bundlePath: nil, memory: 1, cpu: 150, diskRead: 0, diskWrite: 0, watts: 0)
+            let calm = AppUsage(name: "Pesado", bundlePath: nil, memory: 1, cpu: 10, diskRead: 0, diskWrite: 0, watts: 0)
+            var fired: [Int] = []
+            for i in 1...13 { if !store.evaluateAlert([i == 8 ? calm : busy], threshold: 100).isEmpty { fired.append(i) } }
+            let off = store.evaluateAlert([busy], threshold: 0).isEmpty
+            let ok = fired == [5, 13] && off  // dispara no 5º minuto; a pausa no 8º reinicia a contagem (13º = 5º seguido)
+            print(ok ? "OK appalert: disparou em \(fired)" : "ERRO appalert: \(fired) off \(off)")
+            exit(ok ? 0 : 1)
+        }
         if CommandLine.arguments.contains("--test-apphistory") {
             let store = AppHistoryStore(fileURL: nil)
             let now = Date()
@@ -75,6 +86,7 @@ struct BarStatsApp {
             if let w = WiFiReader.read() { print("wifi: ssid \(w.ssid ?? "nil") rssi \(w.rssi) ruído \(w.noise) \(w.txRate)Mb/s canal \(w.channel) \(w.band) \(w.width) \(w.security) \(w.phy)") } else { print("wifi: nil") }
             let gs = GPUSampler(); _ = gs.sample(); Thread.sleep(forTimeInterval: 1); let gp = gs.sample(); print("gpu por app: \(gp.prefix(4).map { "\($0.name)=\(String(format: "%.1f", $0.percent))%" })")
             let cn = ConnectionReader.read(); print("conexões: \(cn.count) apps, \(cn.reduce(0) { $0 + $1.established.count }) estabelecidas; ex.: \(cn.prefix(3).map { "\($0.name)=\($0.established.count)" })")
+            let dg = DiagnosticsReader.read(); print("diagnósticos: \(dg.count) em 30 dias; ex.: \(dg.prefix(2).map { $0.process })")
             let st = StartupReader.read(); print("inicialização: \(st.count) itens, \(st.filter { $0.pid != nil }.count) rodando")
             if let p = PowerReader.read() { print("energia: adaptador \(p.adapterWatts.map(String.init) ?? "-")W V \(p.voltage ?? 0) A \(p.amperage ?? 0) temp \(p.batteryTemp ?? 0) cap \(p.designCapacity ?? 0)/\(p.maxCapacity ?? 0) W \(p.systemWatts ?? 0)") }
             exit(0)

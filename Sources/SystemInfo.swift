@@ -430,3 +430,38 @@ final class GPUSampler: @unchecked Sendable {
             .sorted { $0.percent > $1.percent }
     }
 }
+
+// MARK: - Travamentos e diagnósticos (T6)
+
+struct DiagnosticReport: Sendable, Identifiable {
+    enum Kind: Sendable { case crash, hang, resource }
+    let process: String
+    let date: Date
+    let kind: Kind
+    let path: String
+    var id: String { path }
+}
+
+enum DiagnosticsReader {
+    /// Relatórios legíveis em ~/Library/Logs/DiagnosticReports e /Library/Logs/DiagnosticReports dos últimos `days` dias, do mais novo ao mais antigo.
+    static func read(days: Int = 30, now: Date = Date()) -> [DiagnosticReport] {
+        let cutoff = now.addingTimeInterval(-Double(days) * 86400)
+        var out: [DiagnosticReport] = []
+        for dir in [NSHomeDirectory() + "/Library/Logs/DiagnosticReports", "/Library/Logs/DiagnosticReports"] {
+        for file in (try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? [] {
+            let lower = file.lowercased()
+            let kind: DiagnosticReport.Kind
+            if lower.hasSuffix(".ips") || lower.hasSuffix(".crash") { kind = .crash }
+            else if lower.hasSuffix(".spin") || lower.hasSuffix(".hang") { kind = .hang }
+            else if lower.hasSuffix(".diag") { kind = .resource }
+            else { continue }
+            let path = dir + "/" + file
+            let date = (try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date ?? .distantPast
+            guard date >= cutoff else { continue }
+            let name = file.components(separatedBy: "_").first ?? file
+            out.append(DiagnosticReport(process: name.replacingOccurrences(of: ".ips", with: ""), date: date, kind: kind, path: path))
+        }
+        }
+        return out.sorted { $0.date > $1.date }
+    }
+}
