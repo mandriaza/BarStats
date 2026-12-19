@@ -49,6 +49,11 @@ struct BarStatsApp {
             exit(r.processes.isEmpty ? 1 : 0)
         }
         // Leituras da fase Telemetria total no terminal (`--probe`): teste sem tela.
+        if let i = CommandLine.arguments.firstIndex(of: "--ping"), i + 1 < CommandLine.arguments.count {
+            let r = Ping.once(host: CommandLine.arguments[i + 1], seq: 1)
+            print(r.map { String(format: "%.1f ms", $0) } ?? "sem resposta")
+            exit(r == nil ? 1 : 0)
+        }
         if CommandLine.arguments.contains("--probe") {
             let f = SystemFactsReader.read()
             print("sistema: \(f.model) | \(f.chip) | \(f.coresPerformance)P+\(f.coresEfficiency)E | \(f.os) | térmico \(f.thermal) | swap \(f.swapUsed)/\(f.swapTotal) | comprimida \(f.compressed) | processos \(f.processes)")

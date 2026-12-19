@@ -329,3 +329,9 @@
 "No open connections" = "No open connections";
 "listening" = "listening";
 "%d ports" = "%d ports";
+"Latency (ping)" = "Latency (ping)";
+"Jitter" = "Jitter";
+"Loss" = "Loss";
+"Target" = "Target";
+"Sends one small ping every 2 seconds to the target while this card is on screen." = "Sends one small ping every 2 seconds to the target while this card is on screen.";
+"Off by default. BarStats never touches the internet unless you turn this on." = "Off by default. BarStats never touches the internet unless you turn this on.";

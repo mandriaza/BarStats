@@ -374,6 +374,7 @@ struct NetworkPanel: View {
                 }
             }
             WiFiCard()
+            PingCard()
             InterfacesCard()
             ConnectionsCard()
             Card {
