@@ -78,6 +78,7 @@ struct SystemPanel: View {
                               value: facts.swapTotal == 0 ? L("Not in use") : "\(Fmt.size(facts.swapUsed)) / \(Fmt.size(facts.swapTotal))")
                 }
             }
+            StartupCard()
             if !facts.displays.isEmpty {
                 Card {
                     VStack(alignment: .leading, spacing: 10) {
@@ -234,6 +235,102 @@ struct PowerCard: View {
             .polled(every: 3, into: .constant(p)) { PowerReader.read() }
         } else {
             Color.clear.frame(height: 0).polled(every: 3, into: $p) { PowerReader.read() }
+        }
+    }
+}
+
+// MARK: - Itens de inicialização
+
+struct StartupCard: View {
+    @State private var items: [StartupItem] = []
+    @State private var loaded = false
+
+    private func kindName(_ k: StartupItem.Kind) -> String {
+        switch k {
+        case .userAgent: L("User agent")
+        case .globalAgent: L("Agent")
+        case .daemon: L("Daemon")
+        }
+    }
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    CardTitle(text: L("Login items and background services"), symbol: "power", tint: Panel.system.tint)
+                    Spacer()
+                    Text(L("%d items, %d running", items.count, items.filter { $0.pid != nil }.count))
+                        .font(.system(size: 12)).foregroundStyle(.secondary)
+                }
+                if items.isEmpty { Text(loaded ? L("Nothing found") : L("Reading…")).font(.system(size: 12)).foregroundStyle(.secondary) }
+                ForEach(items.prefix(120)) { i in
+                    HStack(spacing: 8) {
+                        Circle().fill(i.pid != nil ? Color.green : (i.disabled ? Color.red.opacity(0.6) : Color.secondary.opacity(0.4)))
+                            .frame(width: 7, height: 7)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(i.label).font(.system(size: 12, weight: .medium)).lineLimit(1)
+                            Text(i.program).font(.system(size: 11)).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.middle)
+                        }
+                        Spacer()
+                        Text(kindName(i.kind)).font(.system(size: 11)).foregroundStyle(.secondary)
+                        if i.runAtLoad { Text(L("at login")).font(.system(size: 11)).foregroundStyle(.secondary) }
+                        if let pid = i.pid { Text("pid \(pid)").font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary) }
+                    }
+                }
+            }
+        }
+        .task {
+            items = await Task.detached(priority: .utility) { StartupReader.read() }.value
+            loaded = true
+        }
+    }
+}
+
+// MARK: - Rede: conexões por app
+
+struct ConnectionsCard: View {
+    @State private var apps: [AppConnections] = []
+    @State private var loaded = false
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    CardTitle(text: L("Connections by app"), symbol: "arrow.left.arrow.right", tint: Panel.network.tint)
+                    Spacer()
+                    Text(L("%d connections", apps.reduce(0) { $0 + $1.established.count }))
+                        .font(.system(size: 12)).foregroundStyle(.secondary)
+                }
+                if apps.isEmpty { Text(loaded ? L("No open connections") : L("Reading…")).font(.system(size: 12)).foregroundStyle(.secondary) }
+                ForEach(apps.prefix(25)) { a in
+                    DisclosureGroup {
+                        VStack(alignment: .leading, spacing: 3) {
+                            ForEach(a.established.prefix(30)) { s in
+                                Text("\(s.proto) \(s.local) → \(s.remote)").font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
+                            }
+                            ForEach(a.listening.prefix(10)) { s in
+                                Text(L("listening") + " \(s.proto) \(s.local)").font(.system(size: 11).monospacedDigit()).foregroundStyle(.tertiary)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(nsImage: AppIcons.icon(for: a.bundlePath)).resizable().frame(width: 18, height: 18)
+                            Text(a.name).font(.system(size: 13, weight: .medium)).lineLimit(1)
+                            Spacer()
+                            Text(L("%d connections", a.established.count)).font(.system(size: 12).monospacedDigit()).foregroundStyle(.secondary)
+                            if !a.listening.isEmpty { Text(L("%d ports", a.listening.count)).font(.system(size: 12).monospacedDigit()).foregroundStyle(.tertiary) }
+                        }
+                    }
+                }
+            }
+        }
+        .task {
+            while !Task.isCancelled {
+                apps = await Task.detached(priority: .utility) { ConnectionReader.read() }.value
+                loaded = true
+                try? await Task.sleep(for: .seconds(6))
+            }
         }
     }
 }

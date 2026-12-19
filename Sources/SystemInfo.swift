@@ -303,3 +303,59 @@ enum PowerReader {
         return f
     }
 }
+
+// MARK: - Itens de login e agentes (T1d)
+
+struct StartupItem: Sendable, Identifiable {
+    enum Kind: String, Sendable { case userAgent, globalAgent, daemon }
+    let label: String
+    let program: String
+    let kind: Kind
+    let runAtLoad: Bool
+    let keepAlive: Bool
+    let disabled: Bool
+    let pid: Int?          // processo em execução agora (launchctl list)
+    var id: String { kind.rawValue + label }
+}
+
+enum StartupReader {
+    /// Agentes e daemons do launchd que o usuário consegue ler (os do sistema, em /System, ficam de fora).
+    static func read() -> [StartupItem] {
+        let home = NSHomeDirectory()
+        let dirs: [(String, StartupItem.Kind)] = [(home + "/Library/LaunchAgents", .userAgent),
+                                                   ("/Library/LaunchAgents", .globalAgent),
+                                                   ("/Library/LaunchDaemons", .daemon)]
+        let running = runningPIDs()
+        var out: [StartupItem] = []
+        for (dir, kind) in dirs {
+            for file in (try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? [] where file.hasSuffix(".plist") {
+                guard let data = FileManager.default.contents(atPath: dir + "/" + file),
+                      let d = (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [String: Any] else { continue }
+                let label = (d["Label"] as? String) ?? String(file.dropLast(6))
+                let program = (d["Program"] as? String) ?? (d["ProgramArguments"] as? [String])?.first ?? ""
+                let keep: Bool = (d["KeepAlive"] as? Bool) ?? (d["KeepAlive"] is [String: Any])
+                out.append(StartupItem(label: label, program: program, kind: kind, runAtLoad: (d["RunAtLoad"] as? Bool) ?? false,
+                                       keepAlive: keep, disabled: (d["Disabled"] as? Bool) ?? false, pid: running[label]))
+            }
+        }
+        return out.sorted { ($0.pid == nil ? 1 : 0, $0.label) < ($1.pid == nil ? 1 : 0, $1.label) }
+    }
+
+    private static func runningPIDs() -> [String: Int] {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+        p.arguments = ["list"]
+        let pipe = Pipe()
+        p.standardOutput = pipe
+        p.standardError = FileHandle.nullDevice
+        guard (try? p.run()) != nil else { return [:] }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        var map: [String: Int] = [:]
+        for line in String(decoding: data, as: UTF8.self).split(separator: "\n").dropFirst() {
+            let c = line.split(separator: "\t")
+            if c.count >= 3, let pid = Int(c[0]) { map[String(c[2])] = pid }
+        }
+        return map
+    }
+}

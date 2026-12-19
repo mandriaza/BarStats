@@ -375,6 +375,7 @@ struct NetworkPanel: View {
             }
             WiFiCard()
             InterfacesCard()
+            ConnectionsCard()
             Card {
                 VStack(alignment: .leading, spacing: 8) {
                     CardTitle(text: L("Top apps by network"), symbol: "square.grid.2x2.fill", tint: Panel.network.tint)

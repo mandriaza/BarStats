@@ -74,7 +74,7 @@ enum ProcessInspector {
                              path: path)
     }
 
-    private static func sockets(pid: pid_t) -> [SocketDetail] {
+    static func sockets(pid: pid_t) -> [SocketDetail] {
         let size = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, nil, 0)
         guard size > 0 else { return [] }
         var fds = [proc_fdinfo](repeating: proc_fdinfo(), count: Int(size) / MemoryLayout<proc_fdinfo>.stride)
@@ -135,5 +135,50 @@ enum ProcessInspector {
         case 10: "Time wait"
         default: "Closed"
         }
+    }
+}
+
+/// Conexões de rede abertas agora, por app (T2). Só TCP estabelecido e portas que escutam; só leitura.
+struct AppConnections: Sendable, Identifiable {
+    let name: String
+    let bundlePath: String?
+    let established: [SocketDetail]
+    let listening: [SocketDetail]
+    var id: String { name + (bundlePath ?? "") }
+}
+
+enum ConnectionReader {
+    static func read() -> [AppConnections] {
+        let count = proc_listallpids(nil, 0)
+        guard count > 0 else { return [] }
+        var pids = [pid_t](repeating: 0, count: Int(count) * 2)
+        let bytes = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.stride))
+        guard bytes > 0 else { return [] }
+        var groups: [String: (name: String, path: String?, est: [SocketDetail], lis: [SocketDetail])] = [:]
+        for pid in pids.prefix(Int(bytes) / MemoryLayout<pid_t>.stride) where pid > 0 {
+            let socks = ProcessInspector.sockets(pid: pid).filter { $0.state == "Established" || $0.state == "Listen" }
+            if socks.isEmpty { continue }
+            var buffer = [CChar](repeating: 0, count: 4096)
+            let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
+            let path = length > 0 ? String(decoding: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self) : nil
+            var name: String, bundle: String?
+            if let path, let r = path.range(of: ".app/") {
+                bundle = String(path[..<r.lowerBound]) + ".app"
+                name = ((bundle! as NSString).lastPathComponent as NSString).deletingPathExtension
+            } else {
+                var nb = [CChar](repeating: 0, count: 256)
+                proc_name(pid, &nb, UInt32(nb.count))
+                let raw = String(decoding: nb.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+                name = ProcessSampler.readableName(raw.isEmpty ? "pid \(pid)" : raw, path: path)
+                bundle = nil
+            }
+            let key = bundle ?? "proc:" + name
+            var g = groups[key] ?? (name, bundle, [], [])
+            g.est += socks.filter { $0.state == "Established" }
+            g.lis += socks.filter { $0.state == "Listen" }
+            groups[key] = g
+        }
+        return groups.values.map { AppConnections(name: $0.name, bundlePath: $0.path, established: $0.est, listening: $0.lis) }
+            .sorted { ($0.established.count, $0.listening.count) > ($1.established.count, $1.listening.count) }
     }
 }

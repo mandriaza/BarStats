@@ -57,6 +57,8 @@ struct BarStatsApp {
             for h in DiskHealthReader.read() { print("saúde: \(h.device) \(h.smart) ssd \(h.solidState) \(h.protocolName)") }
             for i in InterfaceReader.read() { print("interface: \(i.name) \(i.kind) \(i.address) up \(i.isUp) rx \(i.bytesIn) tx \(i.bytesOut)") }
             if let w = WiFiReader.read() { print("wifi: ssid \(w.ssid ?? "nil") rssi \(w.rssi) ruído \(w.noise) \(w.txRate)Mb/s canal \(w.channel) \(w.band) \(w.width) \(w.security) \(w.phy)") } else { print("wifi: nil") }
+            let cn = ConnectionReader.read(); print("conexões: \(cn.count) apps, \(cn.reduce(0) { $0 + $1.established.count }) estabelecidas; ex.: \(cn.prefix(3).map { "\($0.name)=\($0.established.count)" })")
+            let st = StartupReader.read(); print("inicialização: \(st.count) itens, \(st.filter { $0.pid != nil }.count) rodando")
             if let p = PowerReader.read() { print("energia: adaptador \(p.adapterWatts.map(String.init) ?? "-")W V \(p.voltage ?? 0) A \(p.amperage ?? 0) temp \(p.batteryTemp ?? 0) cap \(p.designCapacity ?? 0)/\(p.maxCapacity ?? 0) W \(p.systemWatts ?? 0)") }
             exit(0)
         }

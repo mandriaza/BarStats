@@ -135,11 +135,19 @@ struct HistoryPanel: View {
         if let store = model.history() {
             let _ = model.historyRevision
             VStack(alignment: .leading, spacing: 16) {
-                Picker("", selection: $periodBox.value) {
-                    ForEach(Period.allCases) { Text($0.title).tag($0) }
+                HStack {
+                    Picker("", selection: $periodBox.value) {
+                        ForEach(Period.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 420)
+                    .accessibilityLabel(L("Period"))
+                    Spacer()
+                    Menu {
+                        Button(L("Export as CSV…")) { _ = HistoryExport.save(store.records(last: period.rawValue), asJSON: false) }
+                        Button(L("Export as JSON…")) { _ = HistoryExport.save(store.records(last: period.rawValue), asJSON: true) }
+                    } label: { Label(L("Export"), systemImage: "square.and.arrow.up") }
+                    .menuStyle(.borderlessButton).fixedSize()
                 }
-                .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 420)
-                .accessibilityLabel(L("Period"))
 
                 Card {
                     VStack(alignment: .leading, spacing: 6) {
