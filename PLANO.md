@@ -33,6 +33,25 @@
 
 - Versões pelo SemVer 2.0.0 (MAIOR.MENOR.CORREÇÃO). Push na main não é release; release = Info.plist + zip + tag + notas.
 
+## Fase Janela: app com interface própria (decisão do dono, 2026-12-19)
+
+Além da barra, uma janela opcional tão bonita quanto a do FileDiet (painéis, muitos detalhes). A barra segue leve e
+principal; a janela só existe quando o usuário abre. Base: SwiftUI em janela, visual e componentes do FileDiet
+(`FileDiet/Sources/Core/Glass.swift`, `LoopMotion`), Liquid Glass no macOS 26+ com volta ao estilo antigo no 14/15.
+Passos a detalhar ao começar a fase (um por vez, cada um termina em algo que se confere):
+- [ ] **J1** Abrir: "Abrir o BarStats…" no menu da barra; com a janela aberta o app ganha Dock e menu de app
+      (Sobre, Ajustes ⌘,, Sair), e volta a só barra ao fechar. Opção "Abrir ao iniciar" continua.
+- [ ] **J2** Esqueleto: barra lateral com painéis e modo `--capture <pasta>` (janela atrás das outras, dados de
+      exemplo, claro e escuro) para conferir sem tocar na tela.
+- [ ] **J3** Visão geral: anéis grandes de CPU, GPU, memória e rede, cartões de disco, bateria e temperatura.
+- [ ] **J4** Painéis de detalhe: CPU (núcleos E/P, gráfico ao vivo), GPU, Memória (pressão, composição), Rede,
+      Disco (espaço e atividade), Bateria (saúde, ciclos), Temperaturas, Bluetooth.
+- [ ] **J5** Apps: listas completas com busca e ações (encerrar, Finder), as mesmas regras de segurança do menu.
+- [ ] **J6** Histórico: 7 dias com gráficos maiores, dica ao passar o mouse e escolha do período.
+- [ ] **J7** Ajustes (absorve o H5): painéis de Ajustes na janela; no menu ficam só as escolhas rápidas.
+- [ ] **J8** Desempenho e HIG: CPU com a janela aberta parada < 5% e fechada igual à de hoje (`Tools/medir.sh`);
+      revisão HIG (Windows, Sidebars, Settings, Charts, Dark Mode, Accessibility, Motion); README com capturas.
+
 ## Revisão HIG (pedido do dono, 2026-12-18)
 
 - [ ] Todo app Mac segue a Apple HIG (cópia local em `~/Claude/Apple HIG/paginas/`). Revisar o BarStats
@@ -85,7 +104,7 @@
         passam da altura da tela. Listas com 5 itens por padrão (opção de 10) e menu em blocos estilo widget.
         Passos (2026-12-19): [x] **H4a** (feito 2026-12-19) opção "Apps por lista" (5 padrão, 10) em Ajustes, listas cortadas por ela;
         conferir com `--dump-menu` (5 linhas por lista) e `Tools/test-menu.sh`.
-  - [ ] **H5 — Janela de Ajustes (Settings, e régua visual do FileDiet):** ~25 opções em submenus de 3 níveis
+  - [ ] **H5 — (vai junto com o J7 da fase Janela) Janela de Ajustes (Settings, e régua visual do FileDiet):** ~25 opções em submenus de 3 níveis
         (Alertas › CPU alta › limiar). Trocar por "Ajustes…" ⌘, abrindo janela própria (blocos estilo Central de
         Controle, abas fixas, volta ao último painel); no menu ficam só as escolhas rápidas.
   - [x] **H6 — (feito 2026-12-19) Maiúsculas no inglês (Menus: title-style):** "Open at login", "Show number on the gauge", "Animate
