@@ -56,6 +56,10 @@ final class HistoryChartView: NSView {
     init(title: String, detail: String, points: [CGPoint]) {
         self.title = title; self.detail = detail; self.points = points
         super.init(frame: NSRect(origin: .zero, size: Self.size))
+        // VoiceOver: o gráfico é uma imagem com resumo em frase (título, janela, agora e máximo).
+        setAccessibilityElement(true)
+        setAccessibilityRole(.image)
+        setAccessibilityLabel(L("%@, last 24 hours, now %@", title, detail))
     }
 
     required init?(coder: NSCoder) { fatalError("não usado") }

@@ -223,7 +223,33 @@ final class ProcessSampler {
         var nameBuffer = [CChar](repeating: 0, count: 256)
         proc_name(pid, &nameBuffer, UInt32(nameBuffer.count))
         let name = Self.string(from: nameBuffer)
-        let shown = name.isEmpty ? (path.map { ($0 as NSString).lastPathComponent } ?? "pid \(pid)") : name
+        let raw = name.isEmpty ? (path.map { ($0 as NSString).lastPathComponent } ?? "pid \(pid)") : name
+        let shown = Self.readableName(raw, path: path)
         return ("proc:" + shown, shown, nil)
+    }
+
+    /// Nome legível para processo sem app: "2.1.353" (binário com nome de versão) vira o nome da
+    /// pasta dona ("claude"); "com.apple.appkit.xpc.openAndSavePanelService" vira "openAndSavePanelService";
+    /// serviço dentro de um framework ganha o dono entre parênteses ("MTLCompilerService (Metal)").
+    static func readableName(_ name: String, path: String?) -> String {
+        var result = name
+        let generic: Set<String> = ["versions", "version", "bin", "sbin", "macos", "contents", "current",
+                                    "libexec", "helpers", "resources", "a", "b", "c"]
+        if !result.contains(where: \.isLetter), let path {
+            let parts = path.split(separator: "/").map(String.init).dropLast()
+            if let owner = parts.last(where: { $0.contains(where: \.isLetter) && !generic.contains($0.lowercased()) }) {
+                result = owner
+            }
+        }
+        let pieces = result.split(separator: ".")
+        if pieces.count >= 3, !result.contains(" "), let last = pieces.last, last.contains(where: \.isLetter) {
+            result = String(last)
+        }
+        if let path, let range = path.range(of: ".framework/"),
+           path.contains(".xpc/") || path.contains("/XPCServices/") {
+            let framework = (String(path[..<range.lowerBound]) as NSString).lastPathComponent
+            if !framework.isEmpty, framework != result { result += " (\(framework))" }
+        }
+        return result
     }
 }

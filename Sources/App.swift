@@ -237,6 +237,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         func app(_ name: String, _ path: String, memory: UInt64) -> AppUsage {
             AppUsage(name: name, bundlePath: path, memory: memory, cpu: 0, diskRead: 0, diskWrite: 0, watts: 0)
         }
+        // Nomes legíveis de processos sem app (H3 da revisão HIG).
+        for (name, path, want) in [
+            ("2.1.353", "/Users/x/.local/share/claude/versions/2.1.353", "claude"),
+            ("com.apple.appkit.xpc.openAndSavePanelService",
+             "/System/Library/Frameworks/AppKit.framework/Versions/C/XPCServices/com.apple.appkit.xpc.openAndSavePanelService.xpc/Contents/MacOS/com.apple.appkit.xpc.openAndSavePanelService",
+             "openAndSavePanelService (AppKit)"),
+            ("MTLCompilerService",
+             "/System/Library/Frameworks/Metal.framework/Versions/A/XPCServices/MTLCompilerService.xpc/Contents/MacOS/MTLCompilerService",
+             "MTLCompilerService (Metal)"),
+            ("kernel_task", "/kernel_task", "kernel_task"),
+            ("node", "/opt/homebrew/bin/node", "node"),
+        ] {
+            let got = ProcessSampler.readableName(name, path: path)
+            check(got == want, "nome legível: \(name) → \(got)")
+        }
         let calc = "/System/Applications/Calculator.app", notes = "/System/Applications/Notes.app"
         let menu = buildMenu()
         _ = menu
@@ -1059,6 +1074,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !force && key == renderKey { return }
         renderKey = key
         statusItem?.button?.attributedTitle = title
+        statusItem?.button?.setAccessibilityLabel(accessibilityText(for: s))
+    }
+
+    /// O que o VoiceOver lê no item da barra: os mesmos indicadores ligados, em frase (no modo
+    /// medidor a barra só tem desenhos, e as setas da rede não são lidas).
+    private func accessibilityText(for s: SystemSnapshot) -> String {
+        var parts: [String] = []
+        if settings.showCPU { parts.append(L("CPU %d%%", pct(s.cpu))) }
+        if settings.showGPU, let gpu = s.gpu { parts.append(L("GPU %d%%", pct(gpu))) }
+        if settings.showPressure, let p = s.pressure { parts.append(L("Memory pressure %d%%", pct(p.percent))) }
+        if settings.showNetwork {
+            parts.append(L("Download %@, upload %@", speedText(s.netDown, padded: false), speedText(s.netUp, padded: false)))
+        }
+        if settings.showTemperature, let chip = lastTemps?.chip {
+            parts.append(L("Chip temperature %d degrees", Int(chip.rounded())))
+        }
+        return (["BarStats"] + parts).joined(separator: ", ")
     }
 
     @objc private func tick(_ timer: Timer) {
@@ -1079,7 +1111,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func startNeedleAnimation(to s: SystemSnapshot) {
         let targets = needleTargets(s)
         let animatesPointer = settings.style == .gauge && settings.animatePointer
-        guard animatesPointer || settings.animateNumbers, !shown.isEmpty else {
+        // "Reduzir movimento" (Acessibilidade) vale acima das opções do app: valor direto, sem animar.
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        guard animatesPointer || settings.animateNumbers, !reduceMotion, !shown.isEmpty else {
             animTimer?.invalidate()
             animTimer = nil
             shown = targets

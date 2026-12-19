@@ -121,3 +121,11 @@
 "Clear the history?" = "Apagar o histórico?";
 "The saved metrics will be deleted. BarStats starts recording again right away." = "As métricas guardadas serão apagadas. O BarStats volta a registrar em seguida.";
 "Clear" = "Apagar";
+
+/* Acessibilidade (VoiceOver) */
+"CPU %d%%" = "CPU %d%%";
+"GPU %d%%" = "GPU %d%%";
+"Memory pressure %d%%" = "Pressão da memória %d%%";
+"Download %@, upload %@" = "Download %@, upload %@";
+"Chip temperature %d degrees" = "Temperatura do chip %d graus";
+"%@, last 24 hours, now %@" = "%@, últimas 24 horas, agora %@";

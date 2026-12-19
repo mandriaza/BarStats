@@ -56,12 +56,12 @@
       ações perigosas com reticências/confirmação; itens sem efeito desativados (opções do medidor); cores do
       sistema (`labelColor`, `systemGreen/Red`); nada pedido ao abrir (sem permissões; Bluetooth lido sem
       IOBluetooth); tudo local. Desvios, em ordem de prioridade:
-  - [ ] **H1 — Acessibilidade (Accessibility, Charts):** o item da barra não tem `accessibilityLabel` (no modo
+  - [x] **H1 — (feito 2026-12-19; não ouvido com VoiceOver real) Acessibilidade (Accessibility, Charts):** o item da barra não tem `accessibilityLabel` (no modo
         medidor o VoiceOver não lê nada) e os 5 gráficos do histórico não têm rótulo nem resumo. Pôr rótulo com
         os valores no botão e em cada gráfico ("CPU, últimas 24 h, agora 21%, máximo 92%").
-  - [ ] **H2 — Reduzir movimento (Motion):** "Animar ponteiro" e "Animar números" vêm ligados e ignoram o ajuste
+  - [x] **H2 — (feito 2026-12-19) Reduzir movimento (Motion):** "Animar ponteiro" e "Animar números" vêm ligados e ignoram o ajuste
         do sistema. Com `accessibilityDisplayShouldReduceMotion`, mostrar o valor direto (sem tirar a opção).
-  - [ ] **H3 — Nomes claros na lista de apps (Menus: rótulo claro):** aparecem "2.1.353",
+  - [x] **H3 — (feito 2026-12-19) Nomes claros na lista de apps (Menus: rótulo claro):** aparecem "2.1.353",
         "com.apple.appkit.xpc.openAn…", "MTLCompilerService". Trocar por nome do app dono (pai do processo /
         bundle que o contém) ou nome legível; sem nome, agrupar em "Processos do sistema".
   - [ ] **H4 — Tamanho do menu (Menus: cuidado com o comprimento):** 5 listas de até 10 apps + histórico + ajustes
@@ -69,7 +69,7 @@
   - [ ] **H5 — Janela de Ajustes (Settings, e régua visual do FileDiet):** ~25 opções em submenus de 3 níveis
         (Alertas › CPU alta › limiar). Trocar por "Ajustes…" ⌘, abrindo janela própria (blocos estilo Central de
         Controle, abas fixas, volta ao último painel); no menu ficam só as escolhas rápidas.
-  - [ ] **H6 — Maiúsculas no inglês (Menus: title-style):** "Open at login", "Show number on the gauge", "Animate
+  - [x] **H6 — (feito 2026-12-19) Maiúsculas no inglês (Menus: title-style):** "Open at login", "Show number on the gauge", "Animate
         numbers"… viram "Open at Login", "Show Number on the Gauge", "Animate Numbers". Português segue minúsculas.
   - [ ] **H7 — Cabeçalho estilo widget (régua visual):** topo do menu com anéis de CPU, GPU, memória e um número
         grande cada, em vez de linhas de texto; "0 B/s" fica discreto ou some (zero em destaque parece erro).

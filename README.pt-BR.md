@@ -74,6 +74,7 @@ Escolha o que aparece e como. De cima para baixo:
 - A rede mostra o download e o upload de cada app por segundo (`↓ 4 KB/s  ↑ 96 KB/s`) e esconde quem usa menos de 100 B/s. Vem do `nettop`, que já faz parte do macOS e não pede senha de administrador; a lista aparece cerca de 2 segundos depois de abrir o menu. Programas que abrem e fecham dentro de um intervalo de leitura (como um `curl` rápido) podem não aparecer.
 - O disco mostra a **atividade** de cada app, a leitura e a gravação por segundo (`↓ 8 KB/s  ↑ 189 MB/s`), como a aba Disco do Monitor de Atividade; não é o espaço que o app ocupa. Esconde quem faz menos de 1 KB/s. Um programa que abre e fecha entre duas leituras pode não aparecer. O espaço livre aparece na linha **Disco** do topo do menu.
 - A energia mostra a potência da **CPU** de cada app em watts (`5,5 W`), a partir da energia que o macOS contabiliza por processo (`ri_energy_nj`); não inclui tela, GPU nem o resto do Mac, então é uma comparação entre apps, não o consumo total. Esconde quem gasta menos de 0,05 W.
+- Processos sem app ganham nome legível: binário com nome de versão mostra a pasta dele (`claude`), e serviços do sistema mostram o dono (`MTLCompilerService (Metal)`).
 - A memória é a mesma da coluna "Memória" do Monitor de Atividade.
 - As listas de apps só medem enquanto o menu está aberto, para não gastar nada no resto do tempo.
 - Clique num app para abrir um submenu: **Encerrar** (encerra o app normalmente), **Forçar encerramento…** (pede confirmação e avisa que trabalho não salvo se perde), **Mostrar no Finder** e **Abrir o Monitor de Atividade**. O app é achado pelo caminho do `.app`, nunca por nome nem por pid solto.
@@ -94,7 +95,8 @@ Tudo fica no próprio menu e vale na hora:
 - Mostrar ou esconder CPU, GPU, pressão e rede (pelo menos um fica sempre ligado).
 - **Mostrar temperatura do chip** coloca `TEMP 45°` na barra de menus (desligado de início; veja abaixo).
 - Colorir a pressão, mostrar rótulos, estilo (Texto ou Medidor), número no medidor, medidor colorido.
-- Animar ponteiro e animar números.
+- Animar ponteiro e animar números. Com **Reduzir movimento** ligado (Ajustes do Sistema › Acessibilidade › Tela), os valores mudam sem animação.
+- O VoiceOver lê o item da barra como frase ("CPU 22%, GPU 56%, pressão da memória 31%…"), também no estilo medidor, e cada gráfico do histórico com o valor atual e o máximo.
 - Intervalo de atualização e espaçamento (normal ou compacto).
 - **Guardar histórico** (ligado por padrão): desligar para de gravar e apaga o arquivo. **Apagar histórico…** limpa o que já foi guardado.
 

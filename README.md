@@ -59,19 +59,19 @@ Choose what shows up and how. From top to bottom:
 - **CPU per core**: one line under CPU with the load of each core. **E** is efficiency and **P** is performance (Apple silicon).
 - **Local IP**: a line such as `Local IP: 192.168.0.29 (Wi-Fi)`, with the IPv4 address or, if there is none, the global IPv6. It is read locally, with no internet: BarStats never looks up your public IP.
 - **Bluetooth**: the battery of connected keyboards, mice and trackpads that expose it to macOS through IOKit, without asking for Bluetooth permission. The line disappears when there is none. Limitation: devices that only expose the battery over GATT (some Logitech keyboards) and perhaps AirPods do not show up; Magic Mouse and Magic Keyboard have not been checked yet.
-- Shortcuts to **History**, the app lists, the settings, **Open at login** and **Quit** (⌘Q).
+- Shortcuts to **History**, the app lists, the settings, **Open at Login** and **Quit** (⌘Q).
 
 <p align="center"><img src="docs/screenshots/menu.png" width="845" alt="BarStats menu open, showing CPU, GPU, memory, pressure and network details"></p>
 
 ### Top apps
 
-- **Top apps by memory**, **by CPU**, **by network**, **by disk** and **by energy use**: the top 10, with an app's helper processes added to the app (Chrome's helpers, for example, count as Chrome).
+- **Top Apps by Memory**, **by CPU**, **by Network**, **by Disk** and **by Energy Use**: the top 10, with an app's helper processes added to the app (Chrome's helpers, for example, count as Chrome). Processes without an app get a readable name: a binary named after its version shows its folder (`claude`), and system services show their owner (`MTLCompilerService (Metal)`).
 - Network shows each app's download and upload per second (`↓ 4 KB/s  ↑ 96 KB/s`) and hides anything under 100 B/s. It comes from `nettop`, which ships with macOS and needs no administrator password; the list appears about 2 seconds after the menu opens. Programs that start and stop within one reading interval (like a quick `curl`) may not show up.
 - Disk shows each app's **activity**, reads and writes per second (`↓ 8 KB/s  ↑ 189 MB/s`), like the Disk tab of Activity Monitor; it is not the space an app takes up. It hides anything under 1 KB/s. A program that starts and stops between two readings may not show up. Free space appears on the **Disk** line at the top of the menu.
 - Energy shows each app's **CPU** power in watts (`5.5 W`), from the energy macOS accounts per process (`ri_energy_nj`); it excludes the display, the GPU and the rest of the Mac, so it compares apps rather than measuring total consumption. It hides anything under 0.05 W.
 - Memory is the same as the "Memory" column in Activity Monitor.
 - The app lists only measure while the menu is open, so they cost nothing the rest of the time.
-- Click an app to open a submenu: **Quit** (quits it normally), **Force quit…** (asks for confirmation and warns that unsaved work is lost), **Show in Finder** and **Open Activity Monitor**. The app is found by its `.app` path, never by name or bare pid.
+- Click an app to open a submenu: **Quit** (quits it normally), **Force Quit…** (asks for confirmation and warns that unsaved work is lost), **Show in Finder** and **Open Activity Monitor**. The app is found by its `.app` path, never by name or bare pid.
 - The first three actions only exist for `.app` apps, never for BarStats, Finder, the Dock or the login window. Loose processes only get **Open Activity Monitor**.
 
 <table align="center">
@@ -86,7 +86,7 @@ Choose what shows up and how. From top to bottom:
 
 - BarStats samples CPU, GPU, memory, network, disk and chip temperature **every 10 seconds, even with the menu closed**, and keeps up to 7 days on your Mac, in `~/Library/Application Support/BarStats/history.json` (about 0.7 to 0.8 MB). Older data has less detail: 10 seconds for the last 6 hours, 1-minute averages up to 48 hours and 10-minute averages up to 7 days.
 - Open **History** in the menu for plain-language summaries of the last 24 hours (high CPU from one time to another and the app behind it, critical memory pressure, temperature peaks) and charts of CPU, memory, network download, disk writes and chip temperature.
-- Nothing leaves the Mac. Turn off **Keep history** in Settings to stop recording and delete the file, or use **Clear history…** to erase it.
+- Nothing leaves the Mac. Turn off **Keep History** in Settings to stop recording and delete the file, or use **Clear History…** to erase it.
 - Limits: the charts always cover a fixed 24 hours. The most active app is only recorded while the app lists are being measured (menu open), and the summary uses 80% as the threshold for critical memory pressure.
 
 ### Settings
@@ -96,9 +96,10 @@ Everything lives in the menu itself and takes effect right away:
 - Show or hide CPU, GPU, pressure and network (at least one always stays on).
 - **Show chip temperature** puts `TEMP 45°` in the menu bar (off by default; see below).
 - Color the pressure, show labels, style (Text or Gauge), number on the gauge, colored gauge.
-- Animate the needle and animate numbers.
+- Animate the needle and animate numbers. With **Reduce motion** on (System Settings › Accessibility › Display), values change without animation.
+- VoiceOver reads the menu bar item as a sentence ("CPU 22%, GPU 56%, memory pressure 31%…"), including in gauge style, and each history chart with its now and max values.
 - Update interval and spacing (normal or compact).
-- **Keep history** (on by default): turning it off stops recording and deletes the file. **Clear history…** erases it.
+- **Keep History** (on by default): turning it off stops recording and deletes the file. **Clear History…** erases it.
 
 <p align="center"><img src="docs/screenshots/configuracoes.png" width="344" alt="Settings submenu"></p>
 
@@ -134,7 +135,7 @@ Under **Settings › Alerts** there are four macOS notifications, all off by def
 
 - Everything is read locally, from macOS's own counters. The app does not access the internet or send anything.
 - The app list only reads names and usage of your own user's processes, and only with the menu open.
-- The history is stored only on your Mac, in `~/Library/Application Support/BarStats/history.json`, and is never sent anywhere. It records the most active app only while the app lists are being measured. To erase it, turn off **Keep history** in Settings (this also deletes the file) or use **Clear history…**.
+- The history is stored only on your Mac, in `~/Library/Application Support/BarStats/history.json`, and is never sent anywhere. It records the most active app only while the app lists are being measured. To erase it, turn off **Keep History** in Settings (this also deletes the file) or use **Clear History…**.
 - No special permission is needed. Notifications are only requested if you turn on one of the alerts.
 
 ## Performance
@@ -170,13 +171,13 @@ Full tables, method, and what was tested and discarded are in [docs/desempenho.m
 3. The app is for Macs with an **Apple silicon chip** and **macOS 14 or newer**.
 4. Because it is not notarized by Apple, macOS blocks the first launch. Try to open it once, then go to
    **System Settings › Privacy & Security** and click **Open Anyway**.
-5. On first run BarStats turns on **Open at login**; untick it in the menu if you do not want that.
+5. On first run BarStats turns on **Open at Login**; untick it in the menu if you do not want that.
 
 To change the position in the menu bar, hold **⌘ (Command)** and drag BarStats.
 
 ### Uninstall
 
-In the app's menu, untick **Open at login** and click **Quit**. Then delete the app, the backup LaunchAgent (if it exists) and the history:
+In the app's menu, untick **Open at Login** and click **Quit**. Then delete the app, the backup LaunchAgent (if it exists) and the history:
 
 ```sh
 pkill -x BarStats || true

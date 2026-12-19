@@ -28,9 +28,9 @@ done
 check "$PT" 'Memória: [0-9]+,[0-9] GB de' "PT: memória com vírgula decimal"
 check "$EN" 'Memory: [0-9]+\.[0-9] GB of' "EN: memória com ponto decimal"
 check "$PT" 'Apps que mais usam rede' "PT: lista de rede"
-check "$EN" 'Top apps by network' "EN: lista de rede"
+check "$EN" 'Top Apps by Network' "EN: lista de rede"
 check "$PT" 'Chip quente' "PT: alerta de temperatura"
-check "$EN" 'Hot chip' "EN: alerta de temperatura"
+check "$EN" 'Hot Chip' "EN: alerta de temperatura"
 check "$EN" 'PRESS' "EN: rótulo PRESS"
 absent "$EN" 'Mostrar|Apps que|Configurações|Alertas|Pressão|Bateria|Disco|Sair|Desligado|ciclos' "EN: nenhum texto em português"
 absent "$PT" 'Show |Top apps|Settings|Quit|Battery:|Pressure' "PT: nenhum texto em inglês"
@@ -48,10 +48,10 @@ actions() { # actions "<texto>" "<Sair>" "<Forçar>" "<Finder>" "<Monitor>"
 }
 if actions "$PT" "Sair" "Forçar encerramento…" "Mostrar no Finder" "Abrir o Monitor de Atividade"; then
     echo "ok: PT: submenu das linhas com as 4 ações"; else echo "FALHOU: PT: submenu das linhas com as 4 ações"; FAIL=1; fi
-if actions "$EN" "Quit" "Force quit…" "Show in Finder" "Open Activity Monitor"; then
+if actions "$EN" "Quit" "Force Quit…" "Show in Finder" "Open Activity Monitor"; then
     echo "ok: EN: submenu das linhas com as 4 ações"; else echo "FALHOU: EN: submenu das linhas com as 4 ações"; FAIL=1; fi
 absent "$EN" 'Forçar|Mostrar no Finder|Abrir o Monitor' "EN: ações sem texto em português"
-absent "$PT" 'Force quit|Show in Finder|Open Activity' "PT: ações sem texto em inglês"
+absent "$PT" 'Force [qQ]uit|Show in Finder|Open Activity' "PT: ações sem texto em inglês"
 # Em Mac com bateria e sensores, as linhas aparecem; em Mac sem eles, somem (não é falha).
 if grep -q 'Bateria:' <<<"$PT"; then check "$PT" 'saúde [0-9]+%' "PT: saúde da bateria"; fi
 if grep -q 'Temperatura:' <<<"$PT"; then check "$PT" 'Temperatura: chip [0-9]+ °C \(máx\. [0-9]+ °C\)' "PT: temperatura do chip"; fi
@@ -70,7 +70,7 @@ check "$PT" '\[chart\] Temperatura do chip  [0-9]+ °C \(máx\. 84 °C\)' "PT: g
 check "$PT" 'Guardar histórico' "PT: configuração Guardar histórico"
 check "$PT" 'Apagar histórico…' "PT: item Apagar histórico"
 check "$EN" '^  History$' "EN: item History"
-check "$EN" 'Last 24 hours' "EN: título do resumo"
+check "$EN" 'Last 24 Hours' "EN: título do resumo"
 check "$EN" 'CPU stayed above 80% from ' "EN: resumo de CPU alta"
 check "$EN" 'mostly because of Safari' "EN: resumo cita o app"
 check "$EN" '\[chart\] CPU  [0-9]+% \(max [0-9]+%\)' "EN: gráfico de CPU"
@@ -78,10 +78,10 @@ check "$EN" '\[chart\] Memory  [0-9]+\.[0-9] GB \(max' "EN: gráfico de memória
 check "$EN" '\[chart\] Network \(download\)' "EN: gráfico de rede"
 check "$EN" '\[chart\] Disk \(write\)' "EN: gráfico de disco"
 check "$EN" '\[chart\] Chip temperature  [0-9]+ °C \(max 84 °C\)' "EN: gráfico de temperatura"
-check "$EN" 'Keep history' "EN: Keep history"
-check "$EN" 'Clear history…' "EN: Clear history"
+check "$EN" 'Keep History' "EN: Keep history"
+check "$EN" 'Clear History…' "EN: Clear history"
 absent "$EN" 'Histórico|Últimas 24|Apagar histórico|Guardar histórico|Rede \(|Memória  ' "EN: histórico sem texto em português"
-absent "$PT" 'Last 24 hours|Keep history|Clear history|Chip temperature|Network \(|Disk \(write' "PT: histórico sem texto em inglês"
+absent "$PT" 'Last 24 [hH]ours|Keep [hH]istory|Clear [hH]istory|Chip temperature|Network \(|Disk \(write' "PT: histórico sem texto em inglês"
 # O arquivo real do histórico não pode ser criado nem alterado pelo modo de teste.
 REAL="$HOME/Library/Application Support/BarStats/history.json"
 BEFORE=$(stat -f '%m %z' "$REAL" 2>/dev/null || echo ausente)
