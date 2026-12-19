@@ -115,7 +115,7 @@ struct AppsPanel: View {
 
 struct HistoryPanel: View {
     enum Period: Double, CaseIterable, Identifiable {
-        case hour = 3600, six = 21_600, day = 86_400, week = 604_800
+        case hour = 3600, six = 21_600, day = 86_400, week = 604_800, month = 2_592_000
         var id: Double { rawValue }
         var title: String {
             switch self {
@@ -123,6 +123,7 @@ struct HistoryPanel: View {
             case .six: L("6 hours")
             case .day: L("24 hours")
             case .week: L("7 days")
+            case .month: L("30 days")
             }
         }
     }
@@ -172,6 +173,12 @@ struct HistoryPanel: View {
                                 metrics: [(.diskRead, L("Read")), (.diskWrite, L("Write"))], yMax: nil, format: { Fmt.speed($0) })
                     HistoryCard(title: L("Chip temperature"), store: store, period: period.rawValue, tint: Panel.sensors.tint,
                                 metrics: [(.chipTemp, L("Chip"))], yMax: 110, format: { Fmt.degrees($0) })
+                    if !store.series(for: .battery, last: period.rawValue).isEmpty {
+                        HistoryCard(title: L("Battery charge"), store: store, period: period.rawValue, tint: Panel.battery.tint,
+                                    metrics: [(.battery, L("Charge"))], yMax: 100, format: { Fmt.percent($0) })
+                        HistoryCard(title: L("Battery power (+ charging, − using)"), store: store, period: period.rawValue, tint: Panel.battery.tint,
+                                    metrics: [(.batteryPower, L("Power"))], yMax: nil, format: { String(format: "%+.1f W", $0) })
+                    }
                 }
                 Text(L("Stored only on this Mac. You can turn it off or clear it in Settings."))
                     .font(.system(size: 11)).foregroundStyle(.tertiary)

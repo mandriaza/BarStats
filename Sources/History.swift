@@ -5,7 +5,7 @@ import Foundation
 
 /// Métrica que dá para consultar numa série.
 enum Metric: String, CaseIterable, Sendable {
-    case cpu, gpu, ramUsed, pressure, netDown, netUp, diskRead, diskWrite, chipTemp
+    case cpu, gpu, ramUsed, pressure, netDown, netUp, diskRead, diskWrite, chipTemp, battery, batteryPower
 }
 
 /// Uma leitura instantânea, como o app a produz a cada ciclo.
@@ -20,22 +20,26 @@ struct HistorySample: Codable, Sendable, Equatable {
     var diskRead: Double       // B/s
     var diskWrite: Double      // B/s
     var chipTemp: Double?      // °C
+    var battery: Double?       // % de carga (nil sem bateria)
+    var batteryPower: Double?  // W: positivo carregando, negativo descarregando
     var topApp: String?        // app com mais CPU no instante
 
     init(date: Date, cpu: Double, gpu: Double? = nil, ramUsed: UInt64, pressure: Double,
          netDown: Double, netUp: Double, diskRead: Double, diskWrite: Double,
-         chipTemp: Double? = nil, topApp: String? = nil) {
+         chipTemp: Double? = nil, topApp: String? = nil, battery: Double? = nil, batteryPower: Double? = nil) {
         self.date = date; self.cpu = cpu; self.gpu = gpu; self.ramUsed = ramUsed
         self.pressure = pressure; self.netDown = netDown; self.netUp = netUp
         self.diskRead = diskRead; self.diskWrite = diskWrite
         self.chipTemp = chipTemp; self.topApp = topApp
+        self.battery = battery; self.batteryPower = batteryPower
     }
 
     /// Monta a amostra a partir da fotografia do sistema.
-    init(snapshot s: SystemSnapshot, date: Date = Date(), chipTemp: Double? = nil, topApp: String? = nil) {
+    init(snapshot s: SystemSnapshot, date: Date = Date(), chipTemp: Double? = nil, topApp: String? = nil,
+         battery: Double? = nil, batteryPower: Double? = nil) {
         self.init(date: date, cpu: s.cpu, gpu: s.gpu, ramUsed: s.ramUsed, pressure: s.pressure?.percent ?? 0,
                   netDown: s.netDown, netUp: s.netUp, diskRead: s.diskRead, diskWrite: s.diskWrite,
-                  chipTemp: chipTemp, topApp: topApp)
+                  chipTemp: chipTemp, topApp: topApp, battery: battery, batteryPower: batteryPower)
     }
 }
 
@@ -54,6 +58,8 @@ struct HistoryRecord: Codable, Sendable, Equatable {
     var dr: Double
     var dw: Double
     var temp: Double?
+    var bat: Double?           // % de carga
+    var bw: Double?            // W (positivo carregando)
     var app: String?           // app da amostra com maior CPU do intervalo
     /// Nomes de app maiores que isto são cortados (mantém o arquivo abaixo de 1 MB mesmo no pior caso).
     static let maxAppName = 30
@@ -61,7 +67,7 @@ struct HistoryRecord: Codable, Sendable, Equatable {
     var step: TimeInterval = 10
 
     enum CodingKeys: String, CodingKey {
-        case t, n, cpu, cpuPeak = "cp", gpu, ram, pres, down, up, dr, dw, temp, app
+        case t, n, cpu, cpuPeak = "cp", gpu, ram, pres, down, up, dr, dw, temp, bat, bw, app
     }
 
     var date: Date { Date(timeIntervalSince1970: TimeInterval(t)) }
@@ -73,7 +79,7 @@ struct HistoryRecord: Codable, Sendable, Equatable {
         cpu = r1(s.cpu); cpuPeak = cpu
         gpu = s.gpu.map(r1); ram = Double(s.ramUsed); pres = r1(s.pressure)
         down = r0(s.netDown); up = r0(s.netUp); dr = r0(s.diskRead); dw = r0(s.diskWrite)
-        temp = s.chipTemp.map(r1); app = s.topApp.map { String($0.prefix(HistoryRecord.maxAppName)) }
+        temp = s.chipTemp.map(r1); bat = s.battery.map(r0); bw = s.batteryPower.map(r1); app = s.topApp.map { String($0.prefix(HistoryRecord.maxAppName)) }
     }
 
     func value(_ m: Metric) -> Double? {
@@ -87,13 +93,15 @@ struct HistoryRecord: Codable, Sendable, Equatable {
         case .diskRead: return dr
         case .diskWrite: return dw
         case .chipTemp: return temp
+        case .battery: return bat
+        case .batteryPower: return bw
         }
     }
 
     /// Valores finitos? (defesa contra arquivo adulterado)
     fileprivate var isSane: Bool {
         [cpu, cpuPeak, ram, pres, down, up, dr, dw].allSatisfy { $0.isFinite }
-            && (gpu?.isFinite ?? true) && (temp?.isFinite ?? true) && n >= 1
+            && (gpu?.isFinite ?? true) && (temp?.isFinite ?? true) && (bat?.isFinite ?? true) && (bw?.isFinite ?? true) && n >= 1
             && t >= 0 && t <= 4_102_444_800 // 2100: evita estouro de aritmética com arquivo adulterado
     }
 
@@ -115,7 +123,7 @@ struct HistoryRecord: Codable, Sendable, Equatable {
         var r = a
         r.t = t; r.n = a.n + b.n; r.step = step
         r.cpu = avg(a.cpu, b.cpu); r.cpuPeak = max(a.cpuPeak, b.cpuPeak)
-        r.gpu = opt(a.gpu, b.gpu); r.pres = avg(a.pres, b.pres); r.temp = opt(a.temp, b.temp)
+        r.gpu = opt(a.gpu, b.gpu); r.pres = avg(a.pres, b.pres); r.temp = opt(a.temp, b.temp); r.bat = opt(a.bat, b.bat); r.bw = opt(a.bw, b.bw)
         r.ram = avgInt(a.ram, b.ram)
         r.down = avgInt(a.down, b.down); r.up = avgInt(a.up, b.up)
         r.dr = avgInt(a.dr, b.dr); r.dw = avgInt(a.dw, b.dw)
@@ -127,7 +135,7 @@ struct HistoryRecord: Codable, Sendable, Equatable {
 /// Anel em memória com resolução em camadas e persistência em JSON.
 ///   fina:  1 amostra a cada 10 s, últimas 6 h
 ///   média: média de 1 min, até 48 h
-///   grossa: média de 10 min, até 7 dias
+///   grossa: média de 10 min, até 30 dias
 /// A redução roda em lotes (com folga) para não custar a cada amostra.
 final class HistoryStore {
     struct Point: Equatable {
@@ -141,7 +149,7 @@ final class HistoryStore {
     static let currentVersion = 1
     static let fineSpan: TimeInterval = 6 * 3600
     static let midSpan: TimeInterval = 48 * 3600
-    static let coarseSpan: TimeInterval = 7 * 24 * 3600
+    static let coarseSpan: TimeInterval = 30 * 24 * 3600
     static let fineStep = 10, midStep = 60, coarseStep = 600
     /// Folga antes de reduzir: a camada fina pode passar um pouco de 6 h, e assim por diante.
     static let slack: TimeInterval = 600
@@ -189,7 +197,7 @@ final class HistoryStore {
 
     // MARK: - Redução
 
-    /// Reduz o que envelheceu: fina → média (1 min) → grossa (10 min) e descarta o que passou de 7 dias.
+    /// Reduz o que envelheceu: fina → média (1 min) → grossa (10 min) e descarta o que passou de 30 dias.
     func compact(now: Int) {
         let nowD = TimeInterval(now)
         let fineCut = Int(nowD - Self.fineSpan)
@@ -302,7 +310,7 @@ final class HistoryStore {
         }
         fine = clean(model.fine, step: Self.fineStep, cap: 2 * 3600 * 6 / Self.fineStep)
         mid = clean(model.mid, step: Self.midStep, cap: 48 * 60 + 120)
-        coarse = clean(model.coarse, step: Self.coarseStep, cap: 7 * 24 * 6 + 24)
+        coarse = clean(model.coarse, step: Self.coarseStep, cap: 30 * 24 * 6 + 24)
         compact(now: Int(now.timeIntervalSince1970))
     }
 }

@@ -37,7 +37,7 @@ enum Panel: String, CaseIterable, Identifiable {
         case .bluetooth: L("Connected devices and their battery")
         case .system: L("This Mac, state and displays")
         case .apps: L("Apps using the most resources")
-        case .history: L("Last 7 days")
+        case .history: L("Last 30 days")
         case .settings: L("BarStats options")
         }
     }

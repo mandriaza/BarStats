@@ -152,7 +152,7 @@
 "Charge, health and cycles" = "Carga, saúde e ciclos";
 "Chip, SSD and battery" = "Chip, SSD e bateria";
 "Apps using the most resources" = "Apps que mais usam recursos";
-"Last 7 days" = "Últimos 7 dias";
+"Last 30 days" = "Últimos 30 dias";
 "BarStats options" = "Opções do BarStats";
 "Hardware" = "Hardware";
 "Activity" = "Atividade";
@@ -350,3 +350,7 @@
 "%d crashes, %d hangs, %d reports in 30 days" = "%d falhas, %d congelamentos, %d relatórios em 30 dias";
 "Nothing in the last 30 days" = "Nada nos últimos 30 dias";
 "Show" = "Mostrar";
+"Battery charge" = "Carga da bateria";
+"Charge" = "Carga";
+"Battery power (+ charging, − using)" = "Potência da bateria (+ carregando, − usando)";
+"Power" = "Potência";

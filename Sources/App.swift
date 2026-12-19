@@ -533,7 +533,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let temp = (settings.showTemperature || settings.alertTemp > 0) && now.timeIntervalSince(lastTempRead) < 15
             ? lastTemps?.chip : nil
         let app = lastTopApp.flatMap { now.timeIntervalSince($0.date) < 5 ? $0.name : nil }
-        history.append(HistorySample(snapshot: s, date: now, chipTemp: temp, topApp: app))
+        let bat = BatteryReader.read()
+        history.append(HistorySample(snapshot: s, date: now, chipTemp: temp, topApp: app, battery: bat.map { Double($0.percent) },
+                                     batteryPower: bat.flatMap { b in b.watts.map { b.isCharging ? $0 : (b.onACPower ? 0 : -$0) } }))
         history.saveIfDue(now: now)
         appHistory?.tick(now: now)
     }

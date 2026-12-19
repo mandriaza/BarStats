@@ -88,7 +88,7 @@ Choose what shows up and how. From top to bottom:
 
 ### History
 
-- BarStats samples CPU, GPU, memory, network, disk and chip temperature **every 10 seconds, even with the menu closed**, and keeps up to 7 days on your Mac, in `~/Library/Application Support/BarStats/history.json` (about 0.7 to 0.8 MB). Older data has less detail: 10 seconds for the last 6 hours, 1-minute averages up to 48 hours and 10-minute averages up to 7 days.
+- BarStats samples CPU, GPU, memory, network, disk and chip temperature **every 10 seconds, even with the menu closed**, and keeps up to 30 days on your Mac, in `~/Library/Application Support/BarStats/history.json` (about 1 MB). Older data has less detail: 10 seconds for the last 6 hours, 1-minute averages up to 48 hours and 10-minute averages up to 30 days.
 - Open **History** in the menu for plain-language summaries of the last 24 hours (high CPU from one time to another and the app behind it, critical memory pressure, temperature peaks) and charts of CPU, memory, network download, disk writes and chip temperature.
 - Nothing leaves the Mac. Turn off **Keep History** in Settings to stop recording and delete the file, or use **Clear History…** to erase it.
 - Limits: the charts always cover a fixed 24 hours. The most active app is only recorded while the app lists are being measured (menu open), and the summary uses 80% as the threshold for critical memory pressure.
@@ -100,7 +100,7 @@ Besides the menu bar, BarStats has an optional window (**Open BarStats…**, ⌘
 - **Overview:** big rings for CPU, GPU, memory and network, plus cards for disk, battery and temperature; click a card to open its panel.
 - **Hardware panels:** CPU (live chart, efficiency and performance cores in different colors), GPU, Memory (pressure, composition, swap), Network (speeds, local addresses), Disk (space and activity), Battery (state, health, cycles), Temperatures and Bluetooth. Hover any chart to read exact values.
 - **Apps:** full lists by CPU, memory, network, disk or energy, with search and the same actions as the menu (Quit, Force Quit with confirmation, Show in Finder). BarStats, Finder, Dock and the login window can never be quit.
-- **History:** 1 hour to 7 days, bigger charts with a hover tooltip, and the plain-language summary.
+- **History:** 1 hour to 30 days, with battery charge and power, bigger charts with a hover tooltip, and the plain-language summary.
 - **App details:** click any app in **Apps** for live charts (CPU, memory, disk, energy, network) and what it has open now: processes, threads, open files, ports and connections.
 - **System:** model, chip, cores, macOS, uptime, thermal pressure, swap, displays, and the login items and background services.
 - **Network:** Wi-Fi signal, noise, channel and standard (the network name asks for Location Services), interfaces, connections by app and an optional ping (off by default; the only feature that touches the network).

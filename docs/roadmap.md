@@ -142,13 +142,12 @@ Consumo medido (`Tools/medir.sh`, 2026-12-19): v2.4.0 fechada 0,25% e aberta 1,2
       itens de login e agentes; alerta de um app com CPU alta por 5 min (`--test-appalert`, desligado por padrão).
 - [x] **T2 Rede (2026-12-19):** Wi-Fi (sinal, ruído, canal, padrão, segurança, nome com Localização), interfaces com totais,
       conexões por app, ping opcional desligado (`--ping`).
-- [~] **T3 Energia e térmica:** feito pressão térmica, modo de pouca energia, carregador, tensão, corrente, fluxo, capacidade.
+- [x] **T3 Energia e térmica (histórico da bateria feito 2026-12-19, v2.6.0):** feito pressão térmica, modo de pouca energia, carregador, tensão, corrente, fluxo, capacidade.
       Fora por decisão/viabilidade: ventoinhas (interfaces não oficiais; o Mac do dono nem tem) e Neural Engine
-      (só por API privada ou administrador). Falta: histórico da bateria (% e watts ao longo dos dias).
+      (só por API privada ou administrador). Histórico da bateria: carga e watts em gráficos no Histórico.
 - [x] **T4 Disco (2026-12-19):** volumes, saúde SMART, I/O por app no histórico. TBW exige administrador: fora.
-- [~] **T5 Dados:** feito exportar CSV/JSON e histórico por app de 30 dias. Fora por viabilidade: widgets e Atalhos exigem
-      extensão/metadados gerados pelo Xcode (o app compila com `swiftc`); avaliar projeto Xcode só para isso. Falta: histórico
-      geral além de 7 dias.
+- [x] **T5 Dados:** feito exportar CSV/JSON e histórico por app de 30 dias. Fora por viabilidade: widgets e Atalhos exigem
+      extensão/metadados gerados pelo Xcode (o app compila com `swiftc`); avaliar projeto Xcode só para isso. Histórico geral agora vai até 30 dias (v2.6.0).
 - [x] **T6 Extras (2026-12-19):** painel Sistema (modelo, chip, núcleos, macOS, uptime, telas, swap, comprimida),
       travamentos e diagnósticos dos últimos 30 dias.
 

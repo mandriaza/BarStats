@@ -67,7 +67,7 @@ Escolha o que aparece e como. De cima para baixo:
 
 ### Histórico
 
-- O BarStats amostra CPU, GPU, memória, rede, disco e temperatura do chip **a cada 10 segundos, mesmo com o menu fechado**, e guarda até 7 dias no seu Mac, em `~/Library/Application Support/BarStats/history.json` (cerca de 0,7 a 0,8 MB). Os dados antigos ficam com menos detalhe: 10 segundos nas últimas 6 horas, médias de 1 minuto até 48 horas e de 10 minutos até 7 dias.
+- O BarStats amostra CPU, GPU, memória, rede, disco e temperatura do chip **a cada 10 segundos, mesmo com o menu fechado**, e guarda até 30 dias no seu Mac, em `~/Library/Application Support/BarStats/history.json` (cerca de 1 MB). Os dados antigos ficam com menos detalhe: 10 segundos nas últimas 6 horas, médias de 1 minuto até 48 horas e de 10 minutos até 7 dias.
 - Abra **Histórico** no menu para ver resumos em linguagem simples das últimas 24 horas (CPU alta de uma hora a outra e o app por trás, pressão de memória crítica, picos de temperatura) e gráficos de CPU, memória, download da rede, gravação no disco e temperatura do chip.
 - Nada sai do Mac. Desligue **Guardar histórico** em Configurações para parar de gravar e apagar o arquivo, ou use **Apagar histórico…** para limpá-lo.
 - Limites: os gráficos sempre mostram uma janela fixa de 24 horas. O app mais ativo só é registrado enquanto as listas de apps estão sendo medidas (menu aberto), e o resumo usa 80% como limiar para a pressão de memória crítica.
@@ -99,7 +99,7 @@ Além da barra de menus, o BarStats tem uma janela opcional (**Abrir o BarStats�
 - **Visão geral:** anéis grandes de CPU, GPU, memória e rede, mais cartões de disco, bateria e temperatura; clique num cartão para abrir o painel.
 - **Painéis de hardware:** CPU (gráfico ao vivo, núcleos de eficiência e de desempenho em cores diferentes), GPU, Memória (pressão, composição, swap), Rede (velocidades, endereços locais), Disco (espaço e atividade), Bateria (estado, saúde, ciclos), Temperaturas e Bluetooth. Passe o mouse em qualquer gráfico para ler os valores exatos.
 - **Apps:** listas completas por CPU, memória, rede, disco ou energia, com busca e as mesmas ações do menu (Encerrar, Forçar encerramento com confirmação, Mostrar no Finder). BarStats, Finder, Dock e a janela de login nunca podem ser encerrados.
-- **Histórico:** de 1 hora a 7 dias, gráficos maiores com dica ao passar o mouse e o resumo em linguagem simples.
+- **Histórico:** de 1 hora a 30 dias, com carga e potência da bateria, gráficos maiores com dica ao passar o mouse e o resumo em linguagem simples.
 - **Detalhe do app:** clique num app em **Apps** para ver gráficos ao vivo (CPU, memória, disco, energia, rede) e o que ele tem aberto agora: processos, threads, arquivos, portas e conexões.
 - **Sistema:** modelo, chip, núcleos, macOS, tempo ligado, pressão térmica, swap, telas, e os itens de login e serviços em segundo plano.
 - **Rede:** sinal, ruído, canal e padrão do Wi-Fi (o nome da rede pede Serviços de Localização), interfaces, conexões por app e ping opcional (desligado por padrão; o único recurso que acessa a rede).
@@ -244,7 +244,7 @@ Sources/
 ├── Metrics.swift      leituras de CPU, GPU, memória, pressão e rede
 ├── TopApps.swift      consumo por app (processos somados ao .app de origem)
 ├── Gauge.swift        desenho do mini medidor
-├── History.swift      amostras a cada 10 s e o arquivo do histórico de 7 dias
+├── History.swift      amostras a cada 10 s e o arquivo do histórico de 30 dias
 ├── HistoryChart.swift gráficos do histórico
 ├── Settings.swift     opções guardadas no UserDefaults
 ├── AlertPolicy.swift  regras dos alertas (pressão, CPU contínua, espaço livre)

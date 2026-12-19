@@ -152,7 +152,7 @@
 "Charge, health and cycles" = "Charge, health and cycles";
 "Chip, SSD and battery" = "Chip, SSD and battery";
 "Apps using the most resources" = "Apps using the most resources";
-"Last 7 days" = "Last 7 days";
+"Last 30 days" = "Last 30 days";
 "BarStats options" = "BarStats options";
 "Hardware" = "Hardware";
 "Activity" = "Activity";
@@ -350,3 +350,7 @@
 "%d crashes, %d hangs, %d reports in 30 days" = "%d crashes, %d hangs, %d reports in 30 days";
 "Nothing in the last 30 days" = "Nothing in the last 30 days";
 "Show" = "Show";
+"Battery charge" = "Battery charge";
+"Charge" = "Charge";
+"Battery power (+ charging, − using)" = "Battery power (+ charging, − using)";
+"Power" = "Power";
