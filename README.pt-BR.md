@@ -105,6 +105,7 @@ Além da barra de menus, o BarStats tem uma janela opcional (**Abrir o BarStats�
 - **Rede:** sinal, ruído, canal e padrão do Wi-Fi (o nome da rede pede Serviços de Localização), interfaces, conexões por app e ping opcional (desligado por padrão; o único recurso que acessa a rede).
 - **Disco e energia:** todos os volumes, saúde SMART, carregador, tensão, corrente e fluxo da bateria.
 - **Exportar:** Histórico em CSV ou JSON.
+- **Atalhos:** a ação "Measure the Mac" para o app Atalhos e o Spotlight devolve CPU, GPU, memória, rede e disco numa frase.
 - **Histórico e alertas por app:** 30 dias de energia, CPU e disco por app no Histórico, GPU por app, travamentos e diagnósticos, e um alerta opcional para um app usando muita CPU.
 - **Configurações** (⌘,): todas as opções num só lugar; o menu fica só com as escolhas rápidas.
 

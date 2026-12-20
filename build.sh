@@ -18,13 +18,14 @@ echo '["AppIntent","AppShortcutsProvider","AppShortcutProviding","EntityQuery","
 swiftc -O -parse-as-library -swift-version 6 -wmo \
     -target "$(uname -m)-apple-macosx14.0" \
     -Xfrontend -const-gather-protocols-file -Xfrontend "$INTENTS/protocols.json" \
-    -Xfrontend -emit-const-values-path -Xfrontend "$INTENTS/BarStats.swiftconstvalues" \
+    -module-name BarStats -emit-const-values \
     -framework AppIntents -framework AppKit -framework IOKit -framework ServiceManagement -framework UserNotifications \
     -framework CoreLocation -framework CoreWLAN -framework SystemConfiguration -framework SwiftUI -framework Charts \
     Sources/*.swift \
     -o "$BIN"
 
-ls Sources/*.swift | sed "s#^#$PWD/#" > "$INTENTS/sources.txt"
+mv "$BIN.swiftconstvalues" "$INTENTS/BarStats.swiftconstvalues"
+ls Sources/*.swift > "$INTENTS/sources.txt"
 echo "$INTENTS/BarStats.swiftconstvalues" > "$INTENTS/constvalues.txt"
 : > "$INTENTS/metadata.txt"
 APP_INTENTS_OUT="$INTENTS/Metadata.appintents"
@@ -44,6 +45,8 @@ xcrun actool "$PWD/Resources/AppIcon.icon" --compile "$ICTMP" --output-format hu
   --development-region en --target-device mac --minimum-deployment-target 14.0 --platform macosx >/dev/null
 cp "$ICTMP/Assets.car" "$APP/Contents/Resources/Assets.car"
 rm -rf "$ICTMP"
+cp -R "$INTENTS/Metadata.appintents" "$APP/Contents/Resources/Metadata.appintents"
+rm -rf "$INTENTS"
 for lproj in Resources/*.lproj; do cp -R "$lproj" "$APP/Contents/Resources/"; done
 
 codesign --force -s - "$APP"
