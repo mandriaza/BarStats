@@ -41,6 +41,7 @@ struct AppDetailView: View {
             }
         }
         .frame(width: 720, height: 640)
+        .onExitCommand { dismiss() }
         .task(id: target.id) {
             while !Task.isCancelled {
                 let t = target

@@ -84,6 +84,7 @@ struct BarStatsApp {
             for h in DiskHealthReader.read() { print("saúde: \(h.device) \(h.smart) ssd \(h.solidState) \(h.protocolName)") }
             for i in InterfaceReader.read() { print("interface: \(i.name) \(i.kind) \(i.address) up \(i.isUp) rx \(i.bytesIn) tx \(i.bytesOut)") }
             if let w = WiFiReader.read() { print("wifi: ssid \(w.ssid ?? "nil") rssi \(w.rssi) ruído \(w.noise) \(w.txRate)Mb/s canal \(w.channel) \(w.band) \(w.width) \(w.security) \(w.phy)") } else { print("wifi: nil") }
+            let ps = ProcessSampler(); _ = ps.sample(); let t0 = DispatchTime.now().uptimeNanoseconds; _ = ps.sample(); print("amostra de apps: \(Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e6) ms")
             let gs = GPUSampler(); _ = gs.sample(); Thread.sleep(forTimeInterval: 1); let gp = gs.sample(); print("gpu por app: \(gp.prefix(4).map { "\($0.name)=\(String(format: "%.1f", $0.percent))%" })")
             let cn = ConnectionReader.read(); print("conexões: \(cn.count) apps, \(cn.reduce(0) { $0 + $1.established.count }) estabelecidas; ex.: \(cn.prefix(3).map { "\($0.name)=\($0.established.count)" })")
             let dg = DiagnosticsReader.read(); print("diagnósticos: \(dg.count) em 30 dias; ex.: \(dg.prefix(2).map { $0.process })")

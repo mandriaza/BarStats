@@ -162,6 +162,7 @@ struct InterfacesCard: View {
                         Spacer()
                         Text("↓ \(Fmt.size(i.bytesIn))  ↑ \(Fmt.size(i.bytesOut))").font(.system(size: 12).monospacedDigit())
                     }
+                    .accessibilityElement(children: .combine)
                 }
                 Text(L("Totals since the Mac started.")).font(.system(size: 11)).foregroundStyle(.tertiary)
             }
@@ -277,6 +278,7 @@ struct StartupCard: View {
                         if i.runAtLoad { Text(L("at login")).font(.system(size: 11)).foregroundStyle(.secondary) }
                         if let pid = i.pid { Text("pid \(pid)").font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary) }
                     }
+                    .accessibilityElement(children: .combine)
                 }
             }
         }
@@ -398,6 +400,7 @@ struct DiagnosticsCard: View {
                         Text(r.date.formatted(date: .abbreviated, time: .shortened)).font(.system(size: 11)).foregroundStyle(.secondary)
                         Button(L("Show")) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: r.path)]) }
                             .buttonStyle(.link).font(.system(size: 11))
+                            .accessibilityLabel(L("Show %@ in Finder", r.process))
                     }
                 }
             }
