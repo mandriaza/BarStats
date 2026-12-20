@@ -155,4 +155,6 @@ Falta ver na tela real (só `--probe`/testes por terminal): folha de detalhe do 
 Inicialização, Diagnósticos, Apps ao longo do tempo (com dados reais), menu Exportar.
 
 **Comparação com o Stats (2026-12-19): feita** e publicada no README e em `docs/desempenho.md` (BarStats ~0,6% CPU, 14 MB; Stats padrão ~3%, 37 MB). Stats desinstalado depois.
-Widgets e Atalhos: aguardando decisão de abrir projeto Xcode só para a extensão.
+**Atalhos (App Intents) feito 2026-12-19, v2.7.0:** `Sources/Intents.swift` (ação "Measure the Mac"); o `build.sh` gera os metadados com
+`appintentsmetadataprocessor` (sem Xcode) e copia `Metadata.appintents`. Falta conferir no app Atalhos na tela real.
+Widgets: exigem extensão assinada com time (sem conta Apple Developer não registra): adiados junto com a notarização.

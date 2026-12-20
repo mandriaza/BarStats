@@ -107,7 +107,6 @@ Besides the menu bar, BarStats has an optional window (**Open BarStats…**, ⌘
 - **Disk and power:** every volume, SMART health, charger, voltage, current and battery flow.
 - **Export:** History to CSV or JSON.
 - **Shortcuts:** a "Measure the Mac" action for the Shortcuts app and Spotlight returns CPU, GPU, memory, network and disk in one sentence.
-- **Shortcuts:** a "Measure the Mac" action for the Shortcuts app and Spotlight returns CPU, GPU, memory, network and disk in one sentence.
 - **App history and alerts:** 30 days of energy, CPU and disk per app in History, GPU per app, crashes and diagnostics, and an optional alert for one app using a lot of CPU.
 - **Settings** (⌘,): every option in one place; the menu keeps only the quick choices.
 
