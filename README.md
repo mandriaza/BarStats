@@ -115,6 +115,8 @@ Besides the menu bar, BarStats has an optional window (**Open BarStats…**, ⌘
 
 <p align="center"><img src="docs/screenshots/janela-historico-ajustes.png" width="760" alt="BarStats window, History and Settings panels"></p>
 
+<p align="center"><img src="docs/screenshots/janela-sistema-rede.png" width="760" alt="BarStats window, System and Network panels, in light and dark mode"></p>
+
 ### Settings
 
 The full list is in the window (**All Settings…**, ⌘,); the menu itself only keeps the quick choices (what to show in the bar and the style). Everything takes effect right away:

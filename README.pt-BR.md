@@ -114,6 +114,8 @@ Além da barra de menus, o BarStats tem uma janela opcional (**Abrir o BarStats�
 
 <p align="center"><img src="docs/screenshots/janela-historico-ajustes.png" width="760" alt="Janela do BarStats, painéis Histórico e Configurações"></p>
 
+<p align="center"><img src="docs/screenshots/janela-sistema-rede.png" width="760" alt="Janela do BarStats, painéis Sistema e Rede, em claro e escuro"></p>
+
 ### Configurações
 
 A lista completa fica na janela (**Todas as configurações…**, ⌘,); o próprio menu guarda só as escolhas rápidas (o que mostrar na barra e o estilo). Tudo vale na hora:
