@@ -154,8 +154,5 @@ Consumo medido (`Tools/medir.sh`, 2026-12-19): v2.4.0 fechada 0,25% e aberta 1,2
 Falta ver na tela real (só `--probe`/testes por terminal): folha de detalhe do app, cartões Volumes, Energia, Conexões,
 Inicialização, Diagnósticos, Apps ao longo do tempo (com dados reais), menu Exportar.
 
-**Comparação com o Stats (2026-12-19):** Stats 3.1.4 instalado por `brew install --cask stats` (fica em /Applications/Stats.app).
-A abertura espera o clique do dono em "Abrir" (confirmação do macOS para app baixado). Falta: abrir o Stats com as
-configurações padrão, medir 60 s com `build/cput` (CPU, despertares, memória) ao lado do BarStats padrão e publicar só os números;
-depois `brew uninstall --cask stats` se o dono não quiser manter.
+**Comparação com o Stats (2026-12-19): feita** e publicada no README e em `docs/desempenho.md` (BarStats ~0,6% CPU, 14 MB; Stats padrão ~3%, 37 MB). Stats desinstalado depois.
 Widgets e Atalhos: aguardando decisão de abrir projeto Xcode só para a extensão.

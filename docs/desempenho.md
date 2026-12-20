@@ -122,3 +122,17 @@ leituras próprias (a cada 2 s, sem mexer nas da barra) e só mede processos qua
 Lição: com as animações implícitas dos anéis e gráficos a Visão geral gastava 12% e fazia ~60 despertares/s
 (redesenho contínuo); `.transaction { $0.animation = nil }` nos gráficos e sem `.animation` nos anéis levou a 2,2%.
 Limite do método: janela coberta pode desenhar menos que uma à vista; conferir com a janela à vista (roteiro do dono).
+
+## Comparação com o Stats (2026-12-19)
+
+BarStats 2.6.0 (padrão, janela fechada) contra Stats 3.1.4 (instalado pelo Homebrew, configuração padrão, depois de pular a tela
+de boas-vindas), no mesmo Mac (chip Apple M4, macOS 27.3), duas rodadas de 60 s lado a lado com `Tools/cput.swift`:
+
+| App | CPU | Despertares/s | Memória |
+|---|---|---|---|
+| BarStats 2.6.0 | 0,59% e 0,66% | 5,9 e 5,3 | 14,0 e 14,2 MB |
+| Stats 3.1.4 | 3,15% e 3,01% | 29,3 e 21,1 | 36,8 e 36,7 MB |
+
+Ressalvas: o Stats padrão liga mais módulos na barra (CPU, GPU, memória, disco, rede, bateria, sensores, Bluetooth e relógio) que o
+BarStats padrão (CPU, GPU, pressão e rede), então a comparação mostra o custo de cada app **como vem de fábrica**, não do mesmo conjunto
+de dados. Outras janelas e sessões estavam abertas no Mac durante a medição (ruído de alguns décimos).

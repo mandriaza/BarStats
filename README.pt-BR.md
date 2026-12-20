@@ -116,6 +116,10 @@ Além da barra de menus, o BarStats tem uma janela opcional (**Abrir o BarStats�
 
 <p align="center"><img src="docs/screenshots/janela-sistema-rede.png" width="760" alt="Janela do BarStats, painéis Sistema e Rede, em claro e escuro"></p>
 
+### Desempenho
+
+Medido num Apple M4 (macOS 27.3), duas rodadas de 60 s lado a lado, cada app com a configuração padrão e sem janela aberta: o BarStats usa cerca de **0,6% de CPU, 5 a 6 despertares/s e 14 MB**; o Stats 3.1.4 usa cerca de **3% de CPU, 21 a 29 despertares/s e 37 MB**. O Stats liga mais módulos na barra de fábrica, então a comparação é dos dois como vêm. Detalhes em [docs/desempenho.md](docs/desempenho.md).
+
 ### Configurações
 
 A lista completa fica na janela (**Todas as configurações…**, ⌘,); o próprio menu guarda só as escolhas rápidas (o que mostrar na barra e o estilo). Tudo vale na hora:
