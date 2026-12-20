@@ -11,12 +11,28 @@ Tools/check-strings.py >/dev/null || { Tools/check-strings.py; exit 1; } # toda 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 
-swiftc -O -parse-as-library -swift-version 6 \
+# Atalhos (App Intents): o compilador também gera os valores constantes que o processador de metadados lê.
+INTENTS="$(mktemp -d)"
+echo '["AppIntent","AppShortcutsProvider","AppShortcutProviding","EntityQuery","AppEntity","AppEnum","AppIntentsPackage"]' > "$INTENTS/protocols.json"
+
+swiftc -O -parse-as-library -swift-version 6 -wmo \
     -target "$(uname -m)-apple-macosx14.0" \
-    -framework AppKit -framework IOKit -framework ServiceManagement -framework UserNotifications \
+    -Xfrontend -const-gather-protocols-file -Xfrontend "$INTENTS/protocols.json" \
+    -Xfrontend -emit-const-values-path -Xfrontend "$INTENTS/BarStats.swiftconstvalues" \
+    -framework AppIntents -framework AppKit -framework IOKit -framework ServiceManagement -framework UserNotifications \
     -framework CoreLocation -framework CoreWLAN -framework SystemConfiguration -framework SwiftUI -framework Charts \
     Sources/*.swift \
     -o "$BIN"
+
+ls Sources/*.swift | sed "s#^#$PWD/#" > "$INTENTS/sources.txt"
+echo "$INTENTS/BarStats.swiftconstvalues" > "$INTENTS/constvalues.txt"
+: > "$INTENTS/metadata.txt"
+APP_INTENTS_OUT="$INTENTS/Metadata.appintents"
+xcrun appintentsmetadataprocessor --output "$INTENTS" --toolchain-dir "$(dirname "$(dirname "$(dirname "$(xcrun --find swiftc)")")")" \
+    --module-name BarStats --sdk-root "$(xcrun --show-sdk-path)" --xcode-version "$(xcodebuild -version | tail -1 | awk '{print $3}')" \
+    --platform-family macOS --deployment-target 14.0 --target-triple "$(uname -m)-apple-macosx14.0" \
+    --source-file-list "$INTENTS/sources.txt" --swift-const-vals-list "$INTENTS/constvalues.txt" \
+    --metadata-file-list "$INTENTS/metadata.txt" --quiet-warnings >/dev/null 2>"$INTENTS/err.txt" || { cat "$INTENTS/err.txt"; exit 1; }
 
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 mkdir -p "$APP/Contents/Resources"
