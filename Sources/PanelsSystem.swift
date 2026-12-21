@@ -156,6 +156,7 @@ struct InterfacesCard: View {
                 ForEach(items) { i in
                     HStack {
                         Circle().fill(i.isUp ? Color.green : Color.secondary.opacity(0.5)).frame(width: 7, height: 7)
+                            .accessibilityLabel(i.isUp ? L("Connected") : L("Not connected")).help(i.isUp ? L("Connected") : L("Not connected"))
                         Text(i.kind).font(.system(size: 13, weight: .medium))
                         Text(i.name).font(.system(size: 12)).foregroundStyle(.secondary)
                         Text(i.address).font(.system(size: 12).monospacedDigit()).foregroundStyle(.secondary)
@@ -269,6 +270,8 @@ struct StartupCard: View {
                     HStack(spacing: 8) {
                         Circle().fill(i.pid != nil ? Color.green : (i.disabled ? Color.red.opacity(0.6) : Color.secondary.opacity(0.4)))
                             .frame(width: 7, height: 7)
+                            .accessibilityLabel(i.pid != nil ? L("Running") : (i.disabled ? L("Disabled") : L("Stopped")))
+                            .help(i.pid != nil ? L("Running") : (i.disabled ? L("Disabled") : L("Stopped")))
                         VStack(alignment: .leading, spacing: 1) {
                             Text(i.label).font(.system(size: 12, weight: .medium)).lineLimit(1)
                             Text(i.program).font(.system(size: 11)).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.middle)

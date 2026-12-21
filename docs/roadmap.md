@@ -63,7 +63,8 @@ Passos a detalhar ao começar a fase (um por vez, cada um termina em algo que se
 
 ## Revisão HIG (pedido do dono, 2026-12-18)
 
-- [ ] Todo app Mac segue a Apple HIG (cópia local em `~/Claude/Apple HIG/paginas/`). Revisar o BarStats
+- [x] **Revisão HIG feita (2026-12-21, por código contra as páginas do tema):** OK: Reduzir movimento respeitado (barra e janela); rótulos VoiceOver na barra, anéis, gráficos e painéis; aparência do sistema (claro/escuro) sem forçar, só nas capturas; ⌘, abre Ajustes; janela com posição lembrada (`setFrameAutosaveName`); materiais do sistema (respeitam Reduzir transparência e Aumentar contraste); permissões só com texto de uso (localização); app de barra (`LSUIElement`). Corrigido: bolinhas de status (interfaces de rede, serviços) só tinham cor, agora com rótulo VoiceOver e dica. Pendente só na tela real: contraste com "Aumentar contraste" ligado e navegação por teclado completa na janela.
+- [x] Todo app Mac segue a Apple HIG (cópia local em `~/Claude/Apple HIG/paginas/`). Revisar o BarStats
       contra as páginas do tema: The menu bar, Menus, Settings, Charts, Dark Mode, Accessibility, Motion,
       Privacy, App icons. Cada desvio vira item deste plano.
 - [ ] Somar as orientações de design do FileDiet (PLANO v0.8–v0.10 de lá, `~/Claude/licoes/mac.md` › Visual,

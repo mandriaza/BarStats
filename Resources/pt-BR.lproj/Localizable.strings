@@ -355,3 +355,8 @@
 "Battery power (+ charging, − using)" = "Potência da bateria (+ carregando, − usando)";
 "Power" = "Potência";
 "Show %@ in Finder" = "Mostrar %@ no Finder";
+"Connected" = "Conectado";
+"Not connected" = "Não conectado";
+"Running" = "Em execução";
+"Disabled" = "Desativado";
+"Stopped" = "Parado";
