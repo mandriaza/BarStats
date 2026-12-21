@@ -157,4 +157,5 @@ Inicialização, Diagnósticos, Apps ao longo do tempo (com dados reais), menu E
 **Comparação com o Stats (2026-12-19): feita** e publicada no README e em `docs/desempenho.md` (BarStats ~0,6% CPU, 14 MB; Stats padrão ~3%, 37 MB). Stats desinstalado depois.
 **Atalhos (App Intents) feito 2026-12-19, v2.7.0:** `Sources/Intents.swift` (ação "Measure the Mac"); o `build.sh` gera os metadados com
 `appintentsmetadataprocessor` (sem Xcode) e copia `Metadata.appintents`. Falta conferir no app Atalhos na tela real.
+**2026-12-21:** capturas de Disco e Bateria (claro/escuro, via `--capture`) entraram nos dois READMEs; build, `test-menu.sh` e `test-chart.sh` OK na v2.7.0.
 Widgets: exigem extensão assinada com time (sem conta Apple Developer não registra): adiados junto com a notarização.
