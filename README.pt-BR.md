@@ -59,7 +59,7 @@ Escolha o que aparece e como. De cima para baixo:
 - **IP local**: linha como `IP local: 192.168.0.29 (Wi-Fi)`, com o IPv4 ou, se não houver, o IPv6 global. É lido localmente, sem internet: o BarStats nunca consulta o IP público.
 - **Bluetooth**: a bateria de teclados, mouses e trackpads conectados que a expõem ao macOS pelo IOKit, sem pedir permissão de Bluetooth. A linha some se não houver nenhum. Limitação: dispositivos que só expõem a bateria por GATT (alguns teclados Logitech) e talvez AirPods não aparecem; ainda não conferido com Magic Mouse e Magic Keyboard.
 - Atalhos para o **Histórico**, as listas de apps, as configurações, **Abrir ao iniciar o Mac**, **Sobre o BarStats** e **Sair** (⌘Q).
-- **Abrir o BarStats…** (⌘O) abre a janela do app, com uma barra lateral de painéis (visão geral, CPU, GPU, memória, rede, disco, bateria, temperaturas, apps, histórico, configurações). Com ela aberta o BarStats aparece no Dock; ao fechar, volta a ficar só na barra. *A janela está em construção: os painéis ganham conteúdo nas próximas versões.*
+- **Abrir o BarStats…** (⌘O) abre a janela do app, com uma barra lateral de painéis (visão geral, CPU, GPU, memória, rede, disco, bateria, temperaturas, apps, histórico, configurações). Com ela aberta o BarStats aparece no Dock; ao fechar, volta a ficar só na barra.
 
 <p align="center"><img src="docs/screenshots/cabecalho.png" width="446" alt="Cabeçalho do menu com os anéis de CPU, GPU, memória e rede, no modo claro e no escuro"></p>
 

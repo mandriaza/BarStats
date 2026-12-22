@@ -106,11 +106,13 @@ struct OverviewPanel: View {
                 }
                 tile(.network) {
                     HStack(spacing: 16) {
+                        let down = s?.netDown ?? 0, up = s?.netUp ?? 0
+                        let idle = down + up < 1_000
                         let peak = max(1_000_000, model.series.down.max() ?? 0)
-                        Ring(value: (s?.netDown ?? 0) / peak * 100, tint: Panel.network.tint, size: 112,
-                             centerText: "↓", caption: Fmt.speed(s?.netDown ?? 0))
+                        Ring(value: idle ? 0 : down / peak * 100, tint: Panel.network.tint, size: 112,
+                             centerText: idle ? L("Idle") : "↓", caption: idle ? nil : Fmt.speed(down))
                         VStack(alignment: .leading, spacing: 4) {
-                            BigStat(label: L("Upload"), value: Fmt.speed(s?.netUp ?? 0), size: 18)
+                            BigStat(label: L("Upload"), value: up < 50 ? "–" : Fmt.speed(up), size: 18, muted: up < 50)
                             spark2(model.series.down, model.series.up, Panel.network.tint)
                         }
                     }
@@ -357,9 +359,10 @@ struct NetworkPanel: View {
             Card {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 32) {
-                        BigStat(label: "↓ " + L("Download"), value: Fmt.speed(s?.netDown ?? 0), size: 30)
-                        BigStat(label: "↑ " + L("Upload"), value: Fmt.speed(s?.netUp ?? 0), size: 30)
-                        BigStat(label: L("Peak download"), value: Fmt.speed(model.series.down.max() ?? 0), size: 18)
+                        let down = s?.netDown ?? 0, up = s?.netUp ?? 0, peak = model.series.down.max() ?? 0
+                        BigStat(label: "↓ " + L("Download"), value: down < 50 ? "–" : Fmt.speed(down), size: 30, muted: down < 50)
+                        BigStat(label: "↑ " + L("Upload"), value: up < 50 ? "–" : Fmt.speed(up), size: 30, muted: up < 50)
+                        BigStat(label: L("Peak download"), value: peak < 50 ? "–" : Fmt.speed(peak), size: 18, muted: peak < 50)
                     }
                     LiveChart(lines: [ChartLine(id: "d", name: "↓", values: model.series.down, color: Panel.network.tint),
                                       ChartLine(id: "u", name: "↑", values: model.series.up, color: .orange)],
@@ -427,8 +430,9 @@ struct DiskPanel: View {
             Card {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 32) {
-                        BigStat(label: L("Read"), value: Fmt.speed(s?.diskRead ?? 0), size: 26)
-                        BigStat(label: L("Write"), value: Fmt.speed(s?.diskWrite ?? 0), size: 26)
+                        let read = s?.diskRead ?? 0, write = s?.diskWrite ?? 0
+                        BigStat(label: L("Read"), value: read < 50 ? "–" : Fmt.speed(read), size: 26, muted: read < 50)
+                        BigStat(label: L("Write"), value: write < 50 ? "–" : Fmt.speed(write), size: 26, muted: write < 50)
                     }
                     LiveChart(lines: [ChartLine(id: "r", name: L("Read"), values: model.series.diskRead, color: Panel.disk.tint),
                                       ChartLine(id: "w", name: L("Write"), values: model.series.diskWrite, color: .orange)],

@@ -84,11 +84,13 @@ struct BigStat: View {
     let label: String
     let value: String
     var size: CGFloat = 26
+    var muted = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label).font(.system(size: 11)).foregroundStyle(.secondary)
             Text(value).font(.system(size: size, weight: .semibold, design: .rounded).monospacedDigit())
+                .foregroundStyle(muted ? .secondary : .primary)
                 .minimumScaleFactor(0.6).lineLimit(1)
         }
         .accessibilityElement(children: .combine)

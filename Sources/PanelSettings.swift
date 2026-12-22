@@ -78,7 +78,7 @@ struct SettingsPanel: View {
 
     private var alertsCard: some View {
         group(L("Alerts"), symbol: "bell.badge") {
-            Toggle(L("Notify when memory pressure is critical"), isOn: Binding(
+            toggleRow(L("Notify when memory pressure is critical"), isOn: Binding(
                 get: { s.alertCritical },
                 set: { bridge.setCriticalAlert($0) }))
             Picker(L("High CPU for several minutes"), selection: Binding(
@@ -112,7 +112,7 @@ struct SettingsPanel: View {
 
     private var generalCard: some View {
         group(L("General"), symbol: "gearshape") {
-            Toggle(L("Open at login"), isOn: Binding(
+            toggleRow(L("Open at login"), isOn: Binding(
                 get: { loginBox.value },
                 set: { on in
                     do { try InicioAutomatico.setEnabled(on) } catch {
@@ -148,15 +148,23 @@ struct SettingsPanel: View {
         }
     }
 
+    private func toggleRow(_ title: String, isOn: Binding<Bool>) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Toggle(title, isOn: isOn).labelsHidden().toggleStyle(.switch)
+        }
+    }
+
     private func toggle(_ title: String, _ path: ReferenceWritableKeyPath<Settings, Bool>,
                         _ event: SettingsBridge.Event) -> some View {
-        Toggle(title, isOn: bridge.binding(path, event))
+        toggleRow(title, isOn: bridge.binding(path, event))
     }
 
     /// Indicador da barra: o último ligado fica travado para a barra nunca ficar vazia.
     private func indicator(_ title: String, _ path: ReferenceWritableKeyPath<Settings, Bool>) -> some View {
         let on = [s.showCPU, s.showGPU, s.showPressure, s.showNetwork].filter { $0 }.count
-        return Toggle(title, isOn: bridge.binding(path, .bar)).disabled(on == 1 && s[keyPath: path])
+        return toggleRow(title, isOn: bridge.binding(path, .bar)).disabled(on == 1 && s[keyPath: path])
     }
 }
 

@@ -15,7 +15,7 @@ mkdir -p "$APP/Contents/MacOS"
 INTENTS="$(mktemp -d)"
 echo '["AppIntent","AppShortcutsProvider","AppShortcutProviding","EntityQuery","AppEntity","AppEnum","AppIntentsPackage"]' > "$INTENTS/protocols.json"
 
-swiftc -O -parse-as-library -swift-version 6 -wmo \
+swiftc -O -num-threads "$(sysctl -n hw.ncpu)" -parse-as-library -swift-version 6 -wmo \
     -target "$(uname -m)-apple-macosx14.0" \
     -Xfrontend -const-gather-protocols-file -Xfrontend "$INTENTS/protocols.json" \
     -module-name BarStats -emit-const-values \

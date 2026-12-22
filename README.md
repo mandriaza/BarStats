@@ -61,7 +61,7 @@ Choose what shows up and how. From top to bottom:
 - **Local IP**: a line such as `Local IP: 192.168.0.29 (Wi-Fi)`, with the IPv4 address or, if there is none, the global IPv6. It is read locally, with no internet: BarStats never looks up your public IP.
 - **Bluetooth**: the battery of connected keyboards, mice and trackpads that expose it to macOS through IOKit, without asking for Bluetooth permission. The line disappears when there is none. Limitation: devices that only expose the battery over GATT (some Logitech keyboards) and perhaps AirPods do not show up; Magic Mouse and Magic Keyboard have not been checked yet.
 - Shortcuts to **History**, the app lists, the settings, **Open at Login**, **About BarStats** and **Quit** (⌘Q).
-- **Open BarStats…** (⌘O) opens the app window, with a sidebar of panels (overview, CPU, GPU, memory, network, disk, battery, temperatures, apps, history, settings). While it is open BarStats shows in the Dock; closing it goes back to menu bar only. *The window is being built: the panels get their content in the next versions.*
+- **Open BarStats…** (⌘O) opens the app window, with a sidebar of panels (overview, CPU, GPU, memory, network, disk, battery, temperatures, apps, history, settings). While it is open BarStats shows in the Dock; closing it goes back to menu bar only.
 
 <p align="center"><img src="docs/screenshots/cabecalho.png" width="446" alt="Menu header with CPU, GPU, memory and network rings, in light and dark mode"></p>
 

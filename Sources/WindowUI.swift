@@ -78,6 +78,7 @@ struct PanelView: View {
 struct PanelHeader: View {
     let panel: Panel
     let headline: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(alignment: .center, spacing: 16) {
@@ -90,7 +91,7 @@ struct PanelHeader: View {
             if let headline {
                 Text(headline)
                     .font(.system(size: 28, weight: .semibold).monospacedDigit())
-                    .contentTransition(.numericText())
+                    .contentTransition(reduceMotion ? .identity : .numericText())
                     .lineLimit(1)
                     .accessibilityLabel("\(panel.title): \(headline)")
             }
